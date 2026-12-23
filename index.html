@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href='data:application/manifest+json,{"name":"めざせ！サッカーせんしゅ","short_name":"サッカーれんしゅう","display":"standalone","orientation":"portrait","background_color":"#15803d","theme_color":"#047857"}'>
   <title>めざせ！サッカーせんしゅ 〜きょうのれんしゅう〜</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -397,13 +400,31 @@
       box-shadow: 0 5px 0 rgba(15, 23, 42, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.35);
     }
 
-    /* ひっさつゲージまんたん時のキラキラ点滅 */
+    /* テンションゲージまんたん時のキラキラ点滅 */
     @keyframes specialPulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.9); transform: scale(1); }
       50% { box-shadow: 0 0 18px 4px rgba(249, 115, 22, 0.95); transform: scale(1.02); }
     }
     .special-ready-bar {
       animation: specialPulse 0.9s ease-in-out infinite;
+    }
+
+    /* デジタル時計のコロン点滅＆縦持ち案内アイコンアニメ */
+    @keyframes clockBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.25; }
+    }
+    .clock-colon {
+      animation: clockBlink 1s steps(1, end) infinite;
+    }
+    @keyframes rotateToPortrait {
+      0%, 20% { transform: rotate(-90deg); }
+      55%, 85% { transform: rotate(0deg); }
+      100% { transform: rotate(-90deg); }
+    }
+    .animate-rotate-phone {
+      display: inline-block;
+      animation: rotateToPortrait 2.2s ease-in-out infinite;
     }
   </style>
 </head>
@@ -593,9 +614,13 @@
   <!-- ==================== 共通ヘッダー ==================== -->
   <header id="app-header" class="relative w-full px-2.5 sm:px-3 py-2 bg-gradient-to-b from-emerald-700 to-emerald-800/95 text-white flex items-center justify-between gap-1.5 shadow-lg border-b-2 border-emerald-400/50 z-30 shrink-0">
     <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-      <button id="btn-back-home" onclick="confirmReturnHome()" class="hidden game-btn bg-white text-emerald-800 font-black px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 shrink-0">
-        🏠 ホーム
+      <button id="btn-back-home" onclick="confirmReturnHome()" class="hidden game-btn bg-white text-emerald-800 font-black px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 shrink-0">
+        🏠 <span class="hidden sm:inline">ホーム</span>
       </button>
+      <!-- 左上デジタル時計（現在時刻 HH:MM） -->
+      <div id="header-clock" aria-label="げんざいの じこく" class="bg-slate-900/90 text-emerald-300 border-2 border-emerald-300/75 rounded-xl px-2 sm:px-2.5 py-1 font-mono font-black text-xs sm:text-base tracking-wider tabular-nums shadow-inner shrink-0 flex items-center leading-none">
+        <span id="clock-hh">--</span><span class="clock-colon mx-[1px]">:</span><span id="clock-mm">--</span>
+      </div>
       <div id="header-title" class="font-black text-sm sm:text-lg tracking-wide drop-shadow truncate">
         ⚽ めざせ！サッカーせんしゅ
       </div>
@@ -1147,6 +1172,17 @@
     </div>
   </div>
 
+  <!-- 縦画面固定サポート：タブレットが横向きになったときの案内オーバーレイ -->
+  <div id="portrait-lock-overlay" class="hidden fixed inset-0 bg-emerald-900/95 z-[90] flex flex-col items-center justify-center p-6 text-center text-white">
+    <div class="bg-white/95 text-slate-800 rounded-3xl p-6 max-w-sm w-full border-4 border-amber-400 shadow-2xl flex flex-col items-center gap-3">
+      <div class="text-6xl animate-rotate-phone">📱</div>
+      <h2 class="text-2xl font-black text-emerald-700">たてがめん で あそぼう！</h2>
+      <p class="text-sm font-bold text-slate-600 leading-relaxed">
+        タブレットを たてに もつと<br>ゲームが つづけられるよ！
+      </p>
+    </div>
+  </div>
+
   <!-- 画面全体エフェクト用レイヤー（紙吹雪・フラッシュ・判定ポップ） -->
   <div id="fx-layer" class="pointer-events-none fixed inset-0 z-50 overflow-hidden"></div>
 
@@ -1490,7 +1526,50 @@
       repeatCurrentPrompt();
     }
 
-    /* 全画面表示（フルスクリーン）の切り替え */
+    /* 縦画面（ポートレート）固定：Screen Orientation API 試行＋タッチ端末横向き時の案内表示 */
+    function tryLockPortrait() {
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('portrait-primary').catch(() => {
+            screen.orientation.lock('portrait').catch(() => {});
+          });
+        }
+      } catch (e) {}
+    }
+
+    function updatePortraitLockOverlay() {
+      const ov = document.getElementById('portrait-lock-overlay');
+      if (!ov) return;
+      const isTouch = (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      const isLandscape = window.innerWidth > window.innerHeight;
+      ov.classList.toggle('hidden', !(isTouch && isLandscape));
+    }
+
+    window.addEventListener('resize', updatePortraitLockOverlay);
+    window.addEventListener('orientationchange', () => {
+      tryLockPortrait();
+      setTimeout(updatePortraitLockOverlay, 80);
+    });
+    document.addEventListener('pointerdown', tryLockPortrait, { once: true });
+
+    /* 左上デジタル時計（1秒ごとに現在時刻を更新） */
+    let clockIntervalId = null;
+    function updateDigitalClock() {
+      const hhEl = document.getElementById('clock-hh');
+      const mmEl = document.getElementById('clock-mm');
+      if (!hhEl || !mmEl) return;
+      const now = new Date();
+      hhEl.textContent = String(now.getHours()).padStart(2, '0');
+      mmEl.textContent = String(now.getMinutes()).padStart(2, '0');
+    }
+
+    function startDigitalClock() {
+      updateDigitalClock();
+      if (clockIntervalId) clearInterval(clockIntervalId);
+      clockIntervalId = setInterval(updateDigitalClock, 1000);
+    }
+
+    /* 全画面表示（フルスクリーン）の切り替え（突入時に縦画面ロックも自動試行） */
     function toggleFullscreen() {
       try {
         const doc = document;
@@ -1498,9 +1577,10 @@
         const isFS = !!(doc.fullscreenElement || doc.webkitFullscreenElement);
         if (!isFS) {
           if (docEl.requestFullscreen) {
-            docEl.requestFullscreen().catch(() => {});
+            docEl.requestFullscreen().then(() => tryLockPortrait()).catch(() => {});
           } else if (docEl.webkitRequestFullscreen) {
             docEl.webkitRequestFullscreen();
+            tryLockPortrait();
           }
         } else {
           if (doc.exitFullscreen) {
@@ -1520,6 +1600,7 @@
       const btnEl = document.getElementById('btn-fullscreen-toggle');
       if (iconEl) iconEl.textContent = isFS ? '✕' : '⛶';
       if (btnEl) btnEl.title = isFS ? 'ぜんがめんを もどす' : 'ぜんがめん ひょうじ';
+      if (isFS) tryLockPortrait();
     }
 
     document.addEventListener('fullscreenchange', updateFullscreenButton);
@@ -2453,6 +2534,8 @@
       const progContainer = document.getElementById('progress-container');
       const inCourse = (name === 'practice' || name === 'halftime' || name === 'pk');
       if (progContainer) progContainer.classList.toggle('hidden', !inCourse);
+      const headerTitle = document.getElementById('header-title');
+      if (headerTitle) headerTitle.classList.toggle('hidden', inCourse);
 
       if (name === 'home') {
         updateHomeUI();
@@ -7022,6 +7105,9 @@
        ========================================================================= */
     window.onload = function () {
       loadSave();
+      startDigitalClock();
+      tryLockPortrait();
+      updatePortraitLockOverlay();
       Game3D.init();
       openScreen('home');
     };
