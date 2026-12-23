@@ -372,17 +372,21 @@
       border-color: rgba(255, 255, 255, 0.45) !important;
       box-shadow: none !important;
     }
-    /* 3Dモード時のシュート的オーバーレイ用（タップ時の位置ずれ防止） */
+    /* 3Dモード時のシュート的オーバーレイ用（見た目本体は3D数字パネル・ボタンは透明タップ領域） */
     .shoot-target-3d {
       position: absolute;
       transform: translate(-50%, -50%);
+      opacity: 0;
+      background: transparent !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
     }
     .shoot-target-btn.game-btn:active:not(:disabled) {
       transform: none;
     }
     .shoot-target-3d.game-btn:active:not(:disabled) {
       transform: translate(-50%, -50%) !important;
-      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      box-shadow: none !important;
     }
 
     /* テンションゲージまんたん時のキラキラ点滅 */
@@ -1812,6 +1816,33 @@
         [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((freq, i) =>
           playSynthTone(now, { type: i < 3 ? 'sawtooth' : 'triangle', freq, vol: 0.18, delay: i * 0.055, dur: 0.42 })
         );
+      } else if (type === 'shatter') {
+        // シュートの的が割れる爽快音：「バキッ！」衝撃ノイズ＋「パリーン！」高音破片キラキラ音
+        const dur = 0.18;
+        if (!throwNoiseBuffer) {
+          const bufSize = Math.floor(audioCtx.sampleRate * 0.22);
+          throwNoiseBuffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+          const data = throwNoiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = throwNoiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(1400, now);
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.45, now);
+        nGain.gain.exponentialRampToValueAtTime(0.01, now + dur);
+        noise.connect(filter); filter.connect(nGain); nGain.connect(audioCtx.destination);
+        noise.start(now); noise.stop(now + dur + 0.01);
+        // パリーンと響く高音クリスタル破片トーン
+        [1320, 1980, 1620, 2480].forEach((freq, i) =>
+          playSynthTone(now, { type: 'triangle', freq, freqEnd: freq * 0.86, vol: 0.22, delay: i * 0.025, dur: 0.16 })
+        );
+      } else if (type === 'save') {
+        // キーパーがグローブでボールを「バシッ！」と弾く音
+        playSynthTone(now, { type: 'triangle', freq: 240, freqEnd: 85, freqDur: 0.09, vol: 0.52, dur: 0.12 });
+        playSynthTone(now, { type: 'sine', freq: 520, freqEnd: 260, freqDur: 0.07, vol: 0.2, dur: 0.08 });
       }
     }
 
@@ -3745,11 +3776,14 @@
 
       const stage = document.getElementById('practice-stage');
       const is3D = is3DReady();
-      if (is3D) Game3D.setMode('shoot');
+      if (is3D) {
+        Game3D.setMode('shoot');
+        Game3D.setShootTargets(q.choices);
+      }
 
       stage.innerHTML = `
-        <div id="shoot-field" class="relative w-full h-full flex flex-col justify-between items-center py-1 sm:py-2 overflow-hidden">
-          <!-- 上段：ゴール枠＋キーパー＋四隅の的（3D時は透明レイヤーに3D投影で四隅の的を配置） -->
+        <div id="shoot-field" ${is3D ? 'onclick="onTap3DField(event, \'shoot\')"' : ''} class="relative w-full h-full flex flex-col justify-between items-center py-1 sm:py-2 overflow-hidden">
+          <!-- 上段：ゴール枠＋キーパー＋四隅の的（3D時は3D数字パネルに透明タップ領域を投影配置） -->
           <div id="shoot-goal" class="${is3D ? 'relative w-full h-full' : 'anime-goal-frame relative w-full max-w-2xl h-48 sm:h-60 border-t-[10px] border-x-[10px] border-white rounded-t-3xl p-2 sm:p-3 flex flex-col justify-between overflow-hidden'}">
             <!-- ネット模様（2D用） -->
             <div class="only-2d anime-goal-net absolute inset-0 pointer-events-none"></div>
@@ -3763,11 +3797,11 @@
               </div>
             </div>
 
-            <!-- 四隅の的（2x2配置 or 3Dゴール四隅投影配置） -->
+            <!-- 四隅の的（2x2配置 or 3D数字パネル上の透明タップ領域） -->
             <div id="shoot-targets-layer" class="${is3D ? 'relative w-full h-full z-20' : 'relative z-20 w-full h-full grid grid-cols-2 grid-rows-2 gap-x-10 sm:gap-x-28 gap-y-2 items-center justify-items-center'}">
               ${q.choices.map((val, idx) => `
-                <button id="shoot-target-${idx}" onclick="onSelectShoot(${idx})"
-                  class="game-btn shoot-target-btn ${is3D ? 'shoot-target-3d' : ''} w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 border-4 border-white shadow-xl flex items-center justify-center">
+                <button id="shoot-target-${idx}" aria-label="${val} の コースへ シュート" onclick="event.stopPropagation(); onSelectShoot(${idx})"
+                  class="game-btn shoot-target-btn ${is3D ? 'shoot-target-3d w-24 h-24 sm:w-28 sm:h-28' : 'w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 border-4 border-white shadow-xl'} rounded-full flex items-center justify-center">
                   <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-4 border-rose-500 bg-white flex items-center justify-center shadow-inner">
                     <span class="text-2xl sm:text-3xl font-black text-slate-900">${val}</span>
                   </div>
@@ -3800,7 +3834,7 @@
 
     /* 3Dゴールの四隅にHTMLターゲットボタンをぴったり投影配置する */
     function syncShootTargets3D() {
-      if (typeof Game3D === 'undefined' || !Game3D.ready) return;
+      if (!is3DReady()) return;
       const layer = document.getElementById('shoot-targets-layer');
       if (!layer) return;
       const pts = Game3D.getShootTargetScreenPositions(layer);
@@ -3885,7 +3919,8 @@
         ballInner.classList.remove('animate-spin-ball', 'ball-trail-active', 'ball-special-active');
         if (isCorrect) {
           goal.classList.add('animate-net-shake');
-          targetBtn.innerHTML = '<span class="text-4xl animate-pop">💥</span>';
+          if (is3D) Game3D.shatterShootTarget(idx);
+          else targetBtn.innerHTML = '<span class="text-4xl animate-pop">💥</span>';
           completeQuizQuestion({
             originEl: targetBtn,
             fireSpecial,
@@ -5047,6 +5082,11 @@
       let goalGroup = null;
       let goalNetGroup = null;
       let netShakeTimer = 0;
+      let shootTargetsGroup = null;
+      let shootTargets = [];
+      let shootShards = [];
+      let shatterRing = null;
+      let shatterRingTimer = 0;
       let specialAuraTimer = 0;
       let specialAuraKind = 'shoot';
       let cones = [];
@@ -5062,7 +5102,7 @@
 
       // 進行中アニメーション状態
       let heroAction = { type: 'idle', t: 0, dur: 0.6, startX: 0, startZ: 0, targetX: 0, targetZ: 0, jumpH: 0, dir: 1, faceYaw: 0, nextAction: null };
-      let keeperAction = { type: 'idle', t: 0, dur: 0.55, targetX: 0, targetY: 0, tiltZ: 0 };
+      let keeperAction = { type: 'idle', t: 0, dur: 0.55, startX: 0, targetX: 0, targetY: 0, tiltZ: 0, holdDur: 0.14, landDur: 0.28 };
       let mateActions = [0, 1, 2].map(() => ({ type: 'idle', t: 0, dur: 0.6 }));
       let ballAction = {
         type: 'idle', t: 0, dur: 0.55,
@@ -5073,12 +5113,12 @@
       };
       let coneWobble = [0, 0, 0];
 
-      // 3Dゴールの四隅ターゲット座標（シュートモード用）
+      // 3Dゴールの四隅ターゲット座標（キーパーとも手前の主人公とも一切かぶらない位置）
       const SHOOT_TARGET_WORLD = [
-        { x: -2.05, y: 2.32, z: -4.25 }, // 0: 左上
-        { x:  2.05, y: 2.32, z: -4.25 }, // 1: 右上
-        { x: -2.05, y: 0.90, z: -4.25 }, // 2: 左下
-        { x:  2.05, y: 0.90, z: -4.25 }  // 3: 右下
+        { x: -2.28, y: 2.38, z: -4.45 }, // 0: 左上
+        { x:  2.28, y: 2.38, z: -4.45 }, // 1: 右上
+        { x: -2.28, y: 0.86, z: -4.45 }, // 2: 左下
+        { x:  2.28, y: 0.86, z: -4.45 }  // 3: 右下
       ];
       const PASS_MATE_X = [-2.55, 0, 2.55];
       const DRIBBLE_CONE_X = [-2.45, 0, 2.45];
@@ -6159,6 +6199,221 @@
         scene.add(goalGroup);
       }
 
+      /* --- シュート用：ゴール四隅の3D数字パネル（的）＆ボール衝突で割れる3D破片プール --- */
+      function drawShootTargetFace(canvas, value) {
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        const half = size / 2;
+        ctx.clearRect(0, 0, size, size);
+
+        // 外側の鮮やかな黄色〜オレンジリング
+        const outerGrad = ctx.createLinearGradient(0, 0, 0, size);
+        outerGrad.addColorStop(0, '#fef08a');
+        outerGrad.addColorStop(0.5, '#facc15');
+        outerGrad.addColorStop(1, '#f97316');
+        ctx.fillStyle = outerGrad;
+        ctx.beginPath();
+        ctx.arc(half, half, half - 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 白フチ
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(half, half, half - 10, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 赤い的リング
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(half, half, half - 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 中央の真っ白な数字プレート（高コントラスト）
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(half, half, half - 42, 0, Math.PI * 2);
+        ctx.fill();
+
+        // さりげない的の十字ガイド線
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.22)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(half, 30); ctx.lineTo(half, 52);
+        ctx.moveTo(half, size - 52); ctx.lineTo(half, size - 30);
+        ctx.moveTo(30, half); ctx.lineTo(52, half);
+        ctx.moveTo(size - 52, half); ctx.lineTo(size - 30, half);
+        ctx.stroke();
+
+        // くっきり太字の数字（2桁でもはみ出さない自動サイズ調整）
+        const text = String(value);
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 8;
+        ctx.font = text.length >= 2 ? '900 108px sans-serif' : '900 124px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeText(text, half, half + 6);
+        ctx.fillText(text, half, half + 6);
+      }
+
+      function buildShootTargets() {
+        shootTargetsGroup = new THREE.Group();
+        shootTargetsGroup.visible = false;
+
+        // 共通ジオメトリで軽量化
+        const bodyGeo = new THREE.CylinderGeometry(0.64, 0.64, 0.14, 22);
+        bodyGeo.rotateX(Math.PI / 2);
+        const faceGeo = new THREE.CircleGeometry(0.60, 22);
+        const rimGeo = new THREE.TorusGeometry(0.62, 0.055, 6, 22);
+        const hookGeo = new THREE.BoxGeometry(0.10, 0.24, 0.08);
+        const bodyMat = makeToonMat('#f59e0b');
+        const rimMat = makeToonMat('#ffffff');
+        const hookMat = makeToonMat('#e2e8f0');
+
+        shootTargets = SHOOT_TARGET_WORLD.map((pt, idx) => {
+          const g = new THREE.Group();
+          g.position.set(pt.x, pt.y, pt.z);
+
+          // 厚みのある3D円盤ベース
+          const body = new THREE.Mesh(bodyGeo, bodyMat);
+          g.add(body);
+
+          // 立体外周リング
+          const rim = new THREE.Mesh(rimGeo, rimMat);
+          rim.position.z = 0.072;
+          g.add(rim);
+
+          // ゴールに引っ掛ける上側フック
+          const hook = new THREE.Mesh(hookGeo, hookMat);
+          hook.position.set(0, 0.72, -0.02);
+          g.add(hook);
+
+          // 数字が描かれた正面プレート（問題ごとにCanvasを再描画して再利用）
+          const canvas = document.createElement('canvas');
+          canvas.width = 256;
+          canvas.height = 256;
+          drawShootTargetFace(canvas, idx + 1);
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.encoding = THREE.sRGBEncoding;
+          const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+          const face = new THREE.Mesh(faceGeo, faceMat);
+          face.position.z = 0.078;
+          g.add(face);
+
+          shootTargetsGroup.add(g);
+          return { group: g, canvas, tex, baseX: pt.x, baseY: pt.y, baseZ: pt.z, broken: false, wobble: 0 };
+        });
+
+        scene.add(shootTargetsGroup);
+
+        // ボール衝突で飛び散る3D破片プール（14枚・再利用でGCゼロ）
+        const shardGeos = [
+          new THREE.CylinderGeometry(0.24, 0.14, 0.07, 3),
+          new THREE.BoxGeometry(0.26, 0.22, 0.07),
+          new THREE.CylinderGeometry(0.20, 0.10, 0.07, 4)
+        ];
+        const shardColors = ['#ffffff', '#ef4444', '#facc15', '#f97316', '#ffffff', '#fde047'];
+        shootShards = [];
+        for (let i = 0; i < 14; i++) {
+          const mat = new THREE.MeshToonMaterial({
+            color: shardColors[i % shardColors.length],
+            gradientMap: toonGradMap,
+            transparent: true,
+            opacity: 1
+          });
+          const mesh = new THREE.Mesh(shardGeos[i % shardGeos.length], mat);
+          mesh.visible = false;
+          scene.add(mesh);
+          shootShards.push({
+            mesh,
+            vx: 0, vy: 0, vz: 0,
+            rx: 0, ry: 0, rz: 0,
+            life: 0, maxLife: 1
+          });
+        }
+
+        // 割れた瞬間に広がる白い衝撃波リング
+        shatterRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.58, 0.075, 6, 20),
+          new THREE.MeshBasicMaterial({ color: '#fef08a', transparent: true, opacity: 0.95 })
+        );
+        shatterRing.visible = false;
+        scene.add(shatterRing);
+      }
+
+      function resetShootShards() {
+        for (let i = 0; i < shootShards.length; i++) {
+          shootShards[i].life = 0;
+          shootShards[i].mesh.visible = false;
+        }
+        shatterRingTimer = 0;
+        if (shatterRing) shatterRing.visible = false;
+      }
+
+      function setShootTargets(choices) {
+        if (!ready || !shootTargets.length) return;
+        resetShootShards();
+        shootTargets.forEach((t, i) => {
+          const val = choices && choices[i] !== undefined ? choices[i] : '';
+          drawShootTargetFace(t.canvas, val);
+          t.tex.needsUpdate = true;
+          t.broken = false;
+          t.wobble = 0;
+          t.group.visible = true;
+          t.group.position.set(t.baseX, t.baseY, t.baseZ);
+          t.group.rotation.set(0, 0, 0);
+          t.group.scale.setScalar(1);
+        });
+      }
+
+      function shatterShootTarget(idx) {
+        const t = shootTargets[idx];
+        if (!t || t.broken) return;
+        t.broken = true;
+        t.group.visible = false;
+        playSFX('shatter');
+
+        // 割れた瞬間の衝撃波リングを展開
+        if (shatterRing) {
+          shatterRing.position.set(t.baseX, t.baseY, t.baseZ + 0.08);
+          shatterRing.scale.setScalar(0.5);
+          shatterRing.material.opacity = 0.95;
+          shatterRing.visible = true;
+          shatterRingTimer = 0.36;
+        }
+
+        // 14枚の3D破片を放射状＋ゴール奥方向へ豪快に吹き飛ばす！
+        const count = shootShards.length;
+        for (let i = 0; i < count; i++) {
+          const s = shootShards[i];
+          const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+          const rOff = 0.12 + Math.random() * 0.34;
+          s.mesh.position.set(
+            t.baseX + Math.cos(ang) * rOff,
+            t.baseY + Math.sin(ang) * rOff,
+            t.baseZ + (Math.random() - 0.5) * 0.1
+          );
+          s.mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+          s.mesh.scale.setScalar(1.05 + Math.random() * 0.65);
+          s.mesh.material.opacity = 1;
+          s.mesh.visible = true;
+
+          const radial = 2.4 + Math.random() * 3.4;
+          s.vx = Math.cos(ang) * radial;
+          s.vy = Math.sin(ang) * radial * 0.85 + 2.4 + Math.random() * 2.4;
+          // ボールに突き破られた勢いで奥方向へ吹き飛ぶ（数枚は手前側にも少し弾ける）
+          s.vz = i % 5 === 0 ? (0.8 + Math.random() * 1.4) : -(2.2 + Math.random() * 3.6);
+          s.rx = (Math.random() - 0.5) * 16;
+          s.ry = (Math.random() - 0.5) * 16;
+          s.rz = (Math.random() - 0.5) * 16;
+          s.maxLife = 0.95 + Math.random() * 0.35;
+          s.life = s.maxLife;
+        }
+
+        spawnBurst(t.baseX, t.baseY, t.baseZ, 26);
+      }
+
       /* --- 3D立体コーン3つ（ドリブル用） --- */
       function buildCones() {
         const coneTex = makeConeTexture();
@@ -6282,8 +6537,9 @@
           camPosTarget.set(0, isPortrait ? 5.5 : 4.7, isPortrait ? 10.3 : 8.8);
           camLookTarget.set(0, 0.85, -0.7);
         } else if (m === 'shoot') {
-          camPosTarget.set(0, isPortrait ? 3.55 : 3.0, isPortrait ? 9.6 : 8.2);
-          camLookTarget.set(0, 1.55, -4.0);
+          // ゴール四隅の3D数字パネルと主人公が一切重ならないやや俯瞰のワイド視点
+          camPosTarget.set(0, isPortrait ? 4.75 : 4.10, isPortrait ? 10.6 : 9.0);
+          camLookTarget.set(0, 1.45, -2.5);
         } else if (m === 'lifting') {
           camPosTarget.set(0, 2.55, isPortrait ? 7.6 : 6.4);
           camLookTarget.set(0, 1.95, 0);
@@ -6315,6 +6571,8 @@
 
         // 全オブジェクトを一旦リセット
         goalGroup.visible = false;
+        if (shootTargetsGroup) shootTargetsGroup.visible = false;
+        resetShootShards();
         keeper.root.visible = false;
         teammates.forEach(m => m.root.visible = false);
         cones.forEach(c => c.visible = false);
@@ -6325,7 +6583,7 @@
         resetBallVisuals(false);
 
         heroAction = { type: 'idle', t: 0, dur: 0.6, startX: 0, startZ: 0, targetX: 0, targetZ: 0, jumpH: 0, dir: 1, faceYaw: 0 };
-        keeperAction = { type: 'idle', t: 0, dur: 0.55, targetX: 0, targetY: 0, tiltZ: 0 };
+        keeperAction = { type: 'idle', t: 0, dur: 0.55, startX: 0, targetX: 0, targetY: 0, tiltZ: 0, holdDur: 0.14, landDur: 0.28 };
         ballAction = { type: 'idle', t: 0, dur: 0.5, sx: 0, sy: 0.36, sz: 0, ex: 0, ey: 0.36, ez: 0, arc: 0, spinSpeed: 0, trail: false };
         mateActions.forEach(a => { a.type = 'idle'; a.t = 0; });
         coneWobble = [0, 0, 0];
@@ -6366,14 +6624,15 @@
           });
         } else if (mode === 'shoot') {
           goalGroup.visible = true;
+          if (shootTargetsGroup) shootTargetsGroup.visible = true;
           keeper.root.visible = true;
-          keeper.root.position.set(0, 0, -4.1);
+          keeper.root.position.set(0, 0, -3.95);
           keeper.root.rotation.y = 0;
-          // ゴール＆キーパーと頭が重ならない左斜めの構え位置
-          hero.root.position.set(-1.05, 0, 3.65);
-          hero.root.rotation.y = Math.PI - 0.22;
-          heroAction.faceYaw = Math.PI - 0.22;
-          ball.group.position.set(0, 0.36, 2.55);
+          // ゴール＆四隅の3Dパネルと頭が一切かぶらない手前下の構え位置
+          hero.root.position.set(-0.72, 0, 4.05);
+          hero.root.rotation.y = Math.PI - 0.16;
+          heroAction.faceYaw = Math.PI - 0.16;
+          ball.group.position.set(0, 0.36, 2.85);
         } else if (mode === 'lifting') {
           liftingRingsGroup.visible = true;
           liftingRingsGroup.position.set(0.32, 0, 0.85);
@@ -6428,8 +6687,11 @@
         ch.headGroup.rotation.set(0, 0, 0);
         ch.leftLeg.pivot.rotation.set(0, 0, 0);
         ch.rightLeg.pivot.rotation.set(0, 0, 0);
-        ch.leftArm.rotation.set(0, 0, -0.36);
-        ch.rightArm.rotation.set(0, 0, 0.36);
+        const restArmZ = ch === keeper ? 1.15 : 0.36;
+        ch.leftArm.rotation.set(0, 0, -restArmZ);
+        ch.rightArm.rotation.set(0, 0, restArmZ);
+        ch.leftArm.scale.set(1, 1, 1);
+        ch.rightArm.scale.set(1, 1, 1);
       }
 
       /* --- 3D座標 → ステージ内2Dピクセル座標投影（再利用ベクトルでGCゼロ） --- */
@@ -6572,6 +6834,60 @@
         };
       }
 
+      /* --- キーパーの伸ばした両手グローブ中心が目標点 (hitX, hitY) にぴったり接触するダイブ姿勢を逆算 --- */
+      function buildKeeperDiveAction(hitX, hitY, dur, opts = {}) {
+        const isMiss = Boolean(opts.isMiss);
+        const startX = keeper ? keeper.root.position.x : 0;
+        // ダイブ時は両腕を頭上へピンと伸ばしてボール幅へ寄せる（armStretch=1.68, armZ=3.22 → 両グローブがボール左右を挟んで密着！）
+        const gloveCenterY = 2.08;
+
+        let tiltZ = 0;
+        if (Math.abs(hitX) >= 0.25) {
+          const isLeft = hitX < 0;
+          // ボールの高さに応じて自然なダイブ角度を選択（上段は斜め上、中段は斜め横、下段は低い横っ飛び）
+          const absTilt = hitY >= 2.0 ? 0.72 : (hitY >= 1.3 ? 0.96 : 1.24);
+          tiltZ = isLeft ? absTilt : -absTilt;
+        }
+
+        const c = Math.cos(tiltZ);
+        const s = Math.sin(tiltZ);
+        // bodyRoot ローカル (0, gloveCenterY) を Z軸回転したときのワールドオフセット
+        const rotX = -gloveCenterY * s;
+        const rotY = gloveCenterY * c;
+
+        // ボール着弾中心 (hitX, hitY) に伸ばした両手グローブがドンピシャ密着する位置を逆算
+        const contactX = hitX;
+        const contactY = Math.max(0.45, hitY);
+        const targetX = contactX - rotX;
+        const targetY = Math.max(0.06, contactY - rotY);
+
+        return {
+          type: 'dive',
+          t: 0,
+          dur,
+          startX,
+          targetX,
+          targetY,
+          tiltZ,
+          holdDur: isMiss ? 0.08 : 0.16,
+          landDur: 0.30
+        };
+      }
+
+      /* ボール弾き瞬間にキーパーを確実に接触ピーク姿勢へ同期（フレーム落ち時のズレ防止） */
+      function snapKeeperToDivePeak() {
+        if (!keeper || keeperAction.type !== 'dive') return;
+        keeperAction.t = Math.max(keeperAction.t, keeperAction.dur);
+        keeper.root.position.x = keeperAction.targetX;
+        keeper.bodyRoot.position.y = keeperAction.targetY;
+        keeper.bodyRoot.rotation.z = keeperAction.tiltZ;
+        keeper.leftArm.rotation.set(-0.38, 0, -3.22);
+        keeper.rightArm.rotation.set(-0.38, 0, 3.22);
+        keeper.leftArm.scale.set(1.12, 1.68, 1.12);
+        keeper.rightArm.scale.set(1.12, 1.68, 1.12);
+        updateCharShadow(keeper);
+      }
+
       function playShoot(idx, isCorrect) {
         if (!ready) return;
         const gen = modeGen;
@@ -6581,42 +6897,52 @@
         const yaw = Math.atan2(tgt.x - hero.root.position.x, tgt.z - hero.root.position.z);
         heroAction = { type: 'kick', t: 0, dur: 0.48, faceYaw: yaw };
 
-        // キーパーダイブ方向
+        // キーパーダイブ方向（不正解時はボール着弾点にグローブがドンピシャ接触するよう逆算！）
         if (isCorrect) {
-          keeperAction = { type: 'dive', t: 0, dur: 0.52, targetX: isLeft ? 1.85 : -1.85, targetY: 0.35, tiltZ: isLeft ? -0.95 : 0.95 };
+          keeperAction = buildKeeperDiveAction(isLeft ? 2.15 : -2.15, 1.15, 0.52, { isMiss: true });
         } else {
-          keeperAction = { type: 'dive', t: 0, dur: 0.45, targetX: isLeft ? -2.0 : 2.0, targetY: isTop ? 0.95 : 0.25, tiltZ: isLeft ? 1.05 : -1.05 };
+          keeperAction = buildKeeperDiveAction(tgt.x, tgt.y, 0.45);
         }
 
+        const saveZ = -3.82; // キーパーグローブ（z=-3.91）のすぐ前で物理的に接触して弾く位置
         ballAction = {
           type: 'fly', t: 0, dur: 0.45,
           sx: ball.group.position.x, sy: 0.36, sz: ball.group.position.z,
-          ex: tgt.x, ey: tgt.y, ez: isCorrect ? -5.8 : -4.1,
-          arc: isTop ? 0.9 : 0.45, spinSpeed: 18, trail: true,
+          ex: tgt.x, ey: tgt.y, ez: isCorrect ? -5.85 : saveZ,
+          arc: isTop ? 0.85 : 0.42, spinSpeed: 18, trail: true,
+          hitP: isCorrect ? 0.80 : null,
+          hitFired: false,
+          onHit: isCorrect ? () => {
+            if (gen === modeGen) shatterShootTarget(idx);
+          } : null,
           onArrive: () => {
             if (gen !== modeGen) return;
             if (isCorrect) {
+              shatterShootTarget(idx);
               netShakeTimer = 0.65;
               camZoomTimer = 1.0;
               heroAction = { type: 'happy', t: 0, dur: 0.9, faceYaw: Math.PI };
-              spawnBurst(tgt.x, tgt.y, -4.5, 30);
+              spawnBurst(tgt.x, tgt.y, -4.7, 24);
             } else {
-              // キーパーがボールを外側へ勢いよく弾き飛ばす！
+              // グローブがボールに触れた瞬間！確実に接触姿勢を同期してからヒット音＆衝撃スパークで弾き飛ばす
+              snapKeeperToDivePeak();
+              playSFX('save');
+              spawnBurst(tgt.x, tgt.y, saveZ, 16);
+              if (shootTargets[idx]) shootTargets[idx].wobble = 0.35;
               const deflectX = isLeft ? -7.5 : 7.5;
               ballAction = {
                 type: 'fly', t: 0, dur: 0.52,
-                sx: tgt.x, sy: tgt.y, sz: -4.1,
-                ex: deflectX, ey: tgt.y + 1.4, ez: -1.8,
+                sx: tgt.x, sy: tgt.y, sz: saveZ,
+                ex: deflectX, ey: tgt.y + 1.4, ez: -1.6,
                 arc: 1.1, spinSpeed: 24, trail: true
               };
               schedule3DTimer(() => {
                 if (mode === 'shoot') {
-                  keeperAction = { type: 'idle', t: 0, dur: 0.4, targetX: 0, targetY: 0, tiltZ: 0 };
-                  keeper.root.position.set(0, 0, -4.1);
-                  keeper.bodyRoot.position.set(0, 0, 0);
-                  keeper.bodyRoot.rotation.set(0, 0, 0);
+                  keeperAction = { type: 'idle', t: 0, dur: 0.4, startX: 0, targetX: 0, targetY: 0, tiltZ: 0, holdDur: 0.14, landDur: 0.28 };
+                  keeper.root.position.set(0, 0, -3.95);
+                  resetCharacterPose(keeper);
                   ballAction.type = 'idle';
-                  ball.group.position.set(0, 0.36, 2.55);
+                  ball.group.position.set(0, 0.36, 2.85);
                 }
               }, 700, gen);
             }
@@ -6781,9 +7107,11 @@
         if (!ready) return;
         const targetX = dir === 0 ? -2.25 : dir === 2 ? 2.25 : 0;
         const targetY = dir === 1 ? 1.95 : 1.55;
-        const keeperX = keeperDir === 0 ? -2.15 : keeperDir === 2 ? 2.15 : 0;
+        const keeperHitX = keeperDir === 0 ? -2.25 : keeperDir === 2 ? 2.25 : 0;
+        const keeperHitY = keeperDir === 1 ? 1.95 : 1.55;
+        const saveZ = -3.95; // PKキーパー（z=-4.1）のグローブ前面と一致する接触Z
 
-        // ステップ1：助走ダッシュ（390ms）
+        // ステップ1：助走ダッシュ（380ms）
         heroAction = {
           type: 'pkRun', t: 0, dur: 0.38,
           startX: -1.25, startZ: 3.9,
@@ -6792,16 +7120,11 @@
           onArrive: () => {
             // ステップ2：豪快キック！
             heroAction = { type: 'kick', t: 0, dur: 0.45, faceYaw: Math.PI };
-            keeperAction = {
-              type: 'dive', t: 0, dur: 0.46,
-              targetX: keeperX,
-              targetY: keeperDir === 1 ? 0.55 : 0.45,
-              tiltZ: keeperDir === 0 ? 1.0 : keeperDir === 2 ? -1.0 : 0
-            };
+            keeperAction = buildKeeperDiveAction(keeperHitX, keeperHitY, 0.46, { isMiss: isGoal });
             ballAction = {
               type: 'fly', t: 0, dur: 0.46,
               sx: 0, sy: 0.36, sz: 1.95,
-              ex: targetX, ey: targetY, ez: isGoal ? -5.85 : -4.05,
+              ex: targetX, ey: targetY, ez: isGoal ? -5.85 : saveZ,
               arc: 0.65, spinSpeed: 20, trail: true,
               onArrive: () => {
                 if (isGoal) {
@@ -6810,10 +7133,13 @@
                   heroAction = { type: 'happy', t: 0, dur: 1.0, faceYaw: Math.PI };
                   spawnBurst(targetX, targetY, -4.5, 32);
                 } else {
+                  snapKeeperToDivePeak();
+                  playSFX('save');
+                  spawnBurst(targetX, targetY, saveZ, 18);
                   const deflectDir = dir === 0 ? -1 : dir === 2 ? 1 : (Math.random() < 0.5 ? -1 : 1);
                   ballAction = {
                     type: 'fly', t: 0, dur: 0.48,
-                    sx: targetX, sy: targetY, sz: -4.05,
+                    sx: targetX, sy: targetY, sz: saveZ,
                     ex: targetX + deflectDir * 6.5, ey: targetY + 1.8, ez: -1.5,
                     arc: 1.0, spinSpeed: 26, trail: true
                   };
@@ -6828,7 +7154,7 @@
         if (!ready) return;
         camZoomTimer = 0;
         heroAction = { type: 'idle', t: 0, dur: 0.5, faceYaw: Math.PI - 0.32 };
-        keeperAction = { type: 'idle', t: 0, dur: 0.5, targetX: 0, targetY: 0, tiltZ: 0 };
+        keeperAction = { type: 'idle', t: 0, dur: 0.5, startX: 0, targetX: 0, targetY: 0, tiltZ: 0, holdDur: 0.14, landDur: 0.28 };
         ballAction.type = 'idle';
         resetCharacterPose(hero);
         resetCharacterPose(keeper);
@@ -6991,21 +7317,52 @@
         if (keeper.root.visible) {
           if (keeperAction.type === 'dive') {
             keeperAction.t += dt;
-            const p = Math.min(1, keeperAction.t / keeperAction.dur);
-            const ease = 1 - Math.pow(1 - p, 3);
-            keeper.root.position.x = keeperAction.targetX * ease;
-            keeper.bodyRoot.position.y = keeperAction.targetY * Math.sin(p * Math.PI * 0.85);
-            keeper.bodyRoot.rotation.z = keeperAction.tiltZ * ease;
-            keeper.leftArm.rotation.z = -2.3;
-            keeper.rightArm.rotation.z = 2.3;
+            const dur = Math.max(0.05, keeperAction.dur);
+            const holdDur = keeperAction.holdDur || 0.14;
+            const landDur = keeperAction.landDur || 0.28;
+            const sx = keeperAction.startX || 0;
+
+            if (keeperAction.t <= dur) {
+              // ボール着弾（p = 1.0）にドンピシャで最高到達点・目標角度へ到達し、伸ばした両手グローブでボールに触れる！
+              const p = Math.min(1, keeperAction.t / dur);
+              const ease = 1 - Math.pow(1 - p, 2.2);
+              keeper.root.position.x = sx + (keeperAction.targetX - sx) * ease;
+              keeper.bodyRoot.position.y = keeperAction.targetY * Math.sin(p * Math.PI * 0.5);
+              keeper.bodyRoot.rotation.z = keeperAction.tiltZ * ease;
+              const armZ = 1.15 + (3.22 - 1.15) * ease;
+              const armX = -0.38 * ease;
+              const armSY = 1 + 0.68 * ease;
+              const armSXZ = 1 + 0.12 * ease;
+              keeper.leftArm.rotation.set(armX, 0, -armZ);
+              keeper.rightArm.rotation.set(armX, 0, armZ);
+              keeper.leftArm.scale.set(armSXZ, armSY, armSXZ);
+              keeper.rightArm.scale.set(armSXZ, armSY, armSXZ);
+            } else {
+              // 弾いた直後は一瞬セーブ姿勢を保持してから自然に芝生へ着地
+              const after = keeperAction.t - dur;
+              const landP = after <= holdDur ? 0 : Math.min(1, (after - holdDur) / landDur);
+              const dropEase = landP * landP;
+              keeper.root.position.x = keeperAction.targetX;
+              keeper.bodyRoot.position.y = keeperAction.targetY * (1 - dropEase);
+              keeper.bodyRoot.rotation.z = keeperAction.tiltZ;
+              const armSY = 1.68 - 0.68 * dropEase;
+              const armSXZ = 1.12 - 0.12 * dropEase;
+              keeper.leftArm.rotation.set(-0.38 * (1 - dropEase), 0, -3.22);
+              keeper.rightArm.rotation.set(-0.38 * (1 - dropEase), 0, 3.22);
+              keeper.leftArm.scale.set(armSXZ, armSY, armSXZ);
+              keeper.rightArm.scale.set(armSXZ, armSY, armSXZ);
+            }
           } else {
-            // 待機中ゆらゆらステップ
+            // 待機中ゆらゆらステップ（シュート時は左右の3D数字パネルと十分離れる幅に調整）
             const sway = Math.sin(clockTime * 3.8);
-            keeper.root.position.x = sway * 0.48;
+            const swayAmp = mode === 'shoot' ? 0.30 : 0.48;
+            keeper.root.position.x = sway * swayAmp;
             keeper.bodyRoot.position.y = Math.abs(Math.cos(clockTime * 3.8)) * 0.14;
             keeper.bodyRoot.rotation.z = -sway * 0.07;
-            keeper.leftArm.rotation.z = -1.15 - Math.sin(clockTime * 7.6) * 0.12;
-            keeper.rightArm.rotation.z = 1.15 + Math.sin(clockTime * 7.6) * 0.12;
+            keeper.leftArm.rotation.set(0, 0, -1.15 - Math.sin(clockTime * 7.6) * 0.12);
+            keeper.rightArm.rotation.set(0, 0, 1.15 + Math.sin(clockTime * 7.6) * 0.12);
+            keeper.leftArm.scale.set(1, 1, 1);
+            keeper.rightArm.scale.set(1, 1, 1);
           }
           updateCharShadow(keeper);
         }
@@ -7020,6 +7377,60 @@
           }
         });
 
+        // 3Dシュート数字パネルの待機ゆらゆら＆被弾揺れ更新
+        if (shootTargetsGroup && shootTargetsGroup.visible) {
+          for (let i = 0; i < shootTargets.length; i++) {
+            const t = shootTargets[i];
+            if (t.broken || !t.group.visible) continue;
+            if (t.wobble > 0) {
+              t.wobble = Math.max(0, t.wobble - dt);
+              t.group.rotation.z = Math.sin(t.wobble * 48) * 0.24 * t.wobble;
+              t.group.rotation.y = Math.cos(t.wobble * 36) * 0.18 * t.wobble;
+              t.group.position.y = t.baseY;
+            } else {
+              t.group.position.y = t.baseY + Math.sin(clockTime * 2.6 + i * 1.3) * 0.045;
+              t.group.rotation.y = Math.sin(clockTime * 2.1 + i * 1.5) * 0.09;
+              t.group.rotation.z = 0;
+            }
+          }
+        }
+
+        // 割れた3Dパネル破片の物理落下・バウンド・フェードアウト更新
+        for (let i = 0; i < shootShards.length; i++) {
+          const s = shootShards[i];
+          if (s.life > 0) {
+            s.life -= dt;
+            if (s.life <= 0) {
+              s.mesh.visible = false;
+            } else {
+              s.vy -= 13.5 * dt;
+              s.mesh.position.x += s.vx * dt;
+              s.mesh.position.y += s.vy * dt;
+              s.mesh.position.z += s.vz * dt;
+              if (s.mesh.position.y < 0.06) {
+                s.mesh.position.y = 0.06;
+                s.vy = -s.vy * 0.42;
+                s.vx *= 0.72;
+                s.vz *= 0.72;
+              }
+              s.mesh.rotation.x += s.rx * dt;
+              s.mesh.rotation.y += s.ry * dt;
+              s.mesh.rotation.z += s.rz * dt;
+              const ratio = s.life / s.maxLife;
+              s.mesh.material.opacity = ratio < 0.35 ? (ratio / 0.35) : 1;
+            }
+          }
+        }
+
+        // 割れ衝撃波リングの拡大＆フェードアウト更新
+        if (shatterRingTimer > 0 && shatterRing) {
+          shatterRingTimer = Math.max(0, shatterRingTimer - dt);
+          const p = 1 - (shatterRingTimer / 0.36);
+          shatterRing.scale.setScalar(0.5 + p * 2.1);
+          shatterRing.material.opacity = Math.max(0, (1 - p) * 0.95);
+          if (shatterRingTimer <= 0) shatterRing.visible = false;
+        }
+
         // ボール飛行物理更新
         if (ballAction.type === 'fly') {
           ballAction.t += dt;
@@ -7032,6 +7443,12 @@
           ball.mesh.rotation.z += dt * ballAction.spinSpeed * 0.45;
           if (ballAction.trail && Math.random() < 0.72) {
             spawnTrail(bx, by, bz);
+          }
+          if (ballAction.onHit && !ballAction.hitFired && ballAction.hitP && p >= ballAction.hitP) {
+            ballAction.hitFired = true;
+            const hitCb = ballAction.onHit;
+            ballAction.onHit = null;
+            hitCb();
           }
           if (p >= 1) {
             ballAction.type = 'idle';
@@ -7318,6 +7735,7 @@
 
         buildStadium();
         buildGoal();
+        buildShootTargets();
         buildCones();
         buildLiftingRings();
         buildParticles();
@@ -7366,6 +7784,8 @@
         playPass,
         playDribble,
         playShoot,
+        setShootTargets,
+        shatterShootTarget,
         syncLiftingBall,
         triggerLiftingKick,
         triggerLiftingFail,
@@ -7389,8 +7809,15 @@
             -(clientY / window.innerHeight) * 2 + 1
           );
           raycaster.setFromCamera(pointerNdc, camera);
-          const groupList = (targetMode === 'pass' || targetMode === 'throwin') ? teammates.map(m => m.root) : targetMode === 'dribble' ? cones : [];
+          const groupList = (targetMode === 'pass' || targetMode === 'throwin')
+            ? teammates.map(m => m.root)
+            : targetMode === 'dribble'
+              ? cones
+              : targetMode === 'shoot'
+                ? shootTargets.map(t => t.group)
+                : [];
           for (let i = 0; i < groupList.length; i++) {
+            if (!groupList[i] || !groupList[i].visible) continue;
             const hits = raycaster.intersectObject(groupList[i], true);
             if (hits.length > 0) return i;
           }
@@ -7399,14 +7826,15 @@
       };
     })();
 
-    /* 3D味方キャラ・3Dコーン本体の直接タップでも選択できるようにする */
+    /* 3D味方キャラ・3Dコーン・3Dシュートパネル本体の直接タップでも選択できるようにする */
     function onTap3DField(event, fieldType) {
-      if (typeof Game3D === 'undefined' || !Game3D.ready || currentPractice.locked) return;
+      if (!is3DReady() || currentPractice.locked) return;
       const idx = Game3D.pickChoice(event.clientX, event.clientY, fieldType);
       if (idx >= 0) {
         if (fieldType === 'pass') onSelectPass(idx);
         else if (fieldType === 'dribble') onSelectDribble(idx);
         else if (fieldType === 'throwin') onSelectThrowin(idx);
+        else if (fieldType === 'shoot') onSelectShoot(idx);
       }
     }
 
