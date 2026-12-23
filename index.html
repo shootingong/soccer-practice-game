@@ -700,10 +700,10 @@
 
     <!-- 2. 練習プレイ画面（4種目共通コンテナ） -->
     <section id="screen-practice" class="hidden w-full h-full flex flex-col p-2.5 sm:p-4 overflow-hidden relative">
-      <!-- お題エリア -->
-      <div class="w-full max-w-3xl mx-auto bg-white/95 rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 shadow-lg border-4 border-emerald-500 flex items-center justify-between gap-2 shrink-0">
+      <!-- お題エリア（枠のどこをタップしても再読み上げ可能） -->
+      <div onclick="repeatCurrentPrompt()" class="w-full max-w-3xl mx-auto bg-white/95 rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 shadow-lg border-4 border-emerald-500 flex items-center justify-between gap-2 shrink-0 cursor-pointer active:scale-[0.99] transition-transform">
         <div class="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-          <button id="btn-repeat-voice" onclick="repeatCurrentPrompt()" class="game-btn bg-sky-500 text-white font-black p-2.5 sm:p-3 rounded-2xl text-xl sm:text-2xl shrink-0" title="もういちど きく">
+          <button id="btn-repeat-voice" onclick="event.stopPropagation(); repeatCurrentPrompt()" class="game-btn bg-sky-500 text-white font-black p-2.5 sm:p-3 rounded-2xl text-xl sm:text-2xl shrink-0" title="もういちど きく">
             🔊
           </button>
           <div class="min-w-0 flex-1">
@@ -719,17 +719,22 @@
           <div id="practice-q-counter" class="bg-emerald-100 text-emerald-800 font-black px-2.5 py-0.5 sm:py-1 rounded-xl text-xs sm:text-base">
             1/5
           </div>
-          <button id="btn-hint" onclick="showHint()" class="game-btn bg-yellow-400 text-amber-950 font-black px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl text-xs sm:text-base flex items-center gap-1">
+          <button id="btn-hint" onclick="event.stopPropagation(); showHint()" class="game-btn bg-yellow-400 text-amber-950 font-black px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl text-xs sm:text-base flex items-center gap-1">
             💡 ヒント
           </button>
         </div>
       </div>
 
-      <!-- ひっさつ シュート ゲージ（3れんぞく一発正解でまんたん！） -->
+      <!-- おとOFF時の親切案内バー（ドリブルなど音声問題で音OFF時に表示） -->
+      <button id="sound-off-banner" onclick="enableSoundAndRepeat()" class="hidden w-full max-w-3xl mx-auto mt-1.5 bg-rose-500 text-white rounded-2xl px-3 py-1.5 border-2 border-white shadow font-black text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 animate-pop">
+        <span>🔇 おとが OFF だよ！ ここを タップして おとを ON にしよう！</span>
+      </button>
+
+      <!-- テンション ゲージ（3れんぞく一発正解でまんたん！） -->
       <div id="special-gauge-wrap" class="w-full max-w-3xl mx-auto mt-1.5 bg-slate-900/80 text-white rounded-2xl px-3 py-1 border-2 border-amber-300/80 shadow flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-1.5 shrink-0">
           <span id="special-gauge-icon" class="text-base sm:text-lg">🔥</span>
-          <span id="special-gauge-label" class="text-[11px] sm:text-xs font-black tracking-wide text-amber-200">ひっさつ ゲージ</span>
+          <span id="special-gauge-label" class="text-[11px] sm:text-xs font-black tracking-wide text-amber-200">テンション ゲージ</span>
         </div>
         <div class="flex-1 h-2.5 bg-slate-700 rounded-full overflow-hidden border border-white/25">
           <div id="special-gauge-fill" class="h-full bg-gradient-to-r from-yellow-300 via-orange-400 to-rose-500 transition-all duration-300" style="width: 0%;"></div>
@@ -853,6 +858,16 @@
           <div id="res-unlock-header" class="text-xs sm:text-sm font-black text-amber-700">🎁 ごほうび ゲット！</div>
           <div id="res-unlock-preview" class="w-20 h-20 flex items-center justify-center"></div>
           <div id="res-unlock-name" class="text-lg sm:text-xl font-black text-slate-800">あたらしい アイテム</div>
+          <!-- アイテム収集進捗バー -->
+          <div class="w-full mt-1.5 pt-1.5 border-t border-amber-300/70">
+            <div class="flex items-center justify-between text-[11px] sm:text-xs font-black text-amber-800 mb-1">
+              <span id="res-collection-text">あつめた アイテム：3 / 19こ</span>
+              <span id="res-collection-sub" class="text-sky-700">👑 サムライブルーへ！</span>
+            </div>
+            <div class="w-full h-2.5 bg-white/90 rounded-full overflow-hidden border border-amber-300">
+              <div id="res-collection-bar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 rounded-full transition-all duration-500" style="width: 17%;"></div>
+            </div>
+          </div>
         </div>
 
         <div id="res-actions-course" class="w-full grid grid-cols-2 gap-3 mt-1">
@@ -907,14 +922,12 @@
             <span class="font-black text-base sm:text-xl leading-tight">リフティング</span>
             <span class="text-[11px] font-bold text-amber-100">タイミング 10かい</span>
           </button>
-          <button onclick="startFreePlay('heading')" class="game-btn bg-gradient-to-b from-sky-400 to-blue-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center relative">
-            <span class="absolute top-1 right-1.5 bg-yellow-300 text-slate-900 text-[10px] font-black px-1.5 py-0.5 rounded-full">NEW</span>
+          <button onclick="startFreePlay('heading')" class="game-btn bg-gradient-to-b from-sky-400 to-blue-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center">
             <span class="text-2xl sm:text-3xl">🗣️⚽</span>
             <span class="font-black text-base sm:text-xl leading-tight">ヘディング</span>
             <span class="text-[11px] font-bold text-sky-100">あわせて 5ほん</span>
           </button>
-          <button onclick="startFreePlay('throwin')" class="game-btn bg-gradient-to-b from-teal-400 to-cyan-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center relative">
-            <span class="absolute top-1 right-1.5 bg-yellow-300 text-slate-900 text-[10px] font-black px-1.5 py-0.5 rounded-full">NEW</span>
+          <button onclick="startFreePlay('throwin')" class="game-btn bg-gradient-to-b from-teal-400 to-cyan-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center">
             <span class="text-2xl sm:text-3xl">🙌⚽</span>
             <span class="font-black text-base sm:text-xl leading-tight">スローイン</span>
             <span class="text-[11px] font-bold text-cyan-100">なかま・かず クイズ</span>
@@ -937,11 +950,20 @@
             <div id="cust-player-svg" class="w-24 h-28 sm:w-28 sm:h-32"></div>
             <div id="cust-ball-svg" class="w-10 h-10 sm:w-12 sm:h-12 -ml-2 mb-1"></div>
           </div>
-          <div class="flex flex-col items-start gap-1">
+          <div class="flex-1 min-w-0 flex flex-col items-start gap-1">
             <div class="text-lg sm:text-2xl font-black text-sky-600">👕 じぶんの スタイル</div>
-            <p class="text-xs sm:text-sm font-bold text-slate-500 leading-relaxed">
-              れんしゅうを クリアすると<br>あたらしい アイテムが ふえるよ！
+            <p class="text-xs sm:text-sm font-bold text-slate-500 leading-snug">
+              2しゅうコース クリアで アイテムが ふえるよ！
             </p>
+            <div class="w-full mt-1 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5">
+              <div class="flex items-center justify-between text-[11px] sm:text-xs font-black text-sky-800 mb-1">
+                <span id="cust-collection-text">あつめた アイテム：3 / 19こ</span>
+                <span id="cust-collection-sub" class="text-amber-600">👑 あと 16こ</span>
+              </div>
+              <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-sky-200">
+                <div id="cust-collection-bar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 rounded-full transition-all duration-500" style="width: 17%;"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1095,11 +1117,33 @@
             <button id="set-extra-both" onclick="updateParentSetting('extraPractice', 'both')" class="game-btn py-2 rounded-xl font-black text-xs sm:text-sm">ぜんぶ（6しゅもく）</button>
           </div>
         </div>
+
+        <!-- 5. 獲得した★・報酬の初期化 -->
+        <div class="bg-rose-50 rounded-2xl p-3 border border-rose-200">
+          <div class="text-xs font-black text-rose-700 mb-1.5">🗑️ ★・ごほうび の リセット</div>
+          <p class="text-[11px] font-bold text-rose-600/90 mb-2">
+            かくとくした ★・クリアかいすう・ごほうびアイテムを さいしょに もどします（せっていは のこります）。
+          </p>
+          <button id="btn-open-reset-progress" onclick="openResetConfirm(1)" class="game-btn w-full bg-gradient-to-b from-rose-500 to-red-600 text-white font-black py-2.5 rounded-xl text-xs sm:text-sm">
+            🔄 ★や ごほうびを さいしょに もどす
+          </button>
+        </div>
       </div>
 
       <button onclick="closeParentModals()" class="game-btn w-full mt-3 bg-gradient-to-b from-sky-400 to-blue-600 text-white font-black py-3 rounded-2xl text-base shrink-0">
         ✅ ほぞんして とじる
       </button>
+    </div>
+  </div>
+
+  <!-- ★・報酬リセット用の二段階確認カスタムモーダル（alert/confirm不使用） -->
+  <div id="modal-reset-confirm" class="hidden fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4">
+    <div id="reset-modal-card" class="bg-white rounded-3xl p-5 max-w-sm w-full text-center shadow-2xl border-4 border-amber-400 animate-pop">
+      <div id="reset-modal-icon" class="text-4xl mb-1.5">⚠️</div>
+      <h3 id="reset-modal-title" class="text-lg sm:text-xl font-black text-slate-800 mb-2">ほんとうに もどしますか？（1 / 2）</h3>
+      <p id="reset-modal-body" class="text-xs sm:text-sm font-bold text-slate-600 leading-relaxed mb-3"></p>
+      <div id="reset-modal-summary" class="hidden bg-rose-50 border border-rose-200 rounded-2xl px-3 py-2 text-xs font-black text-rose-700 mb-4"></div>
+      <div id="reset-modal-actions" class="grid grid-cols-2 gap-2.5"></div>
     </div>
   </div>
 
@@ -1174,8 +1218,41 @@
       clears: 0,
       unlocked: ['u_blue', 'b_normal', 's_white'],
       equipped: { uniform: 'u_blue', ball: 'b_normal', spike: 's_white' },
+      lastUnlockedCat: null,
       settings: { ...DEFAULT_SETTINGS }
     };
+
+    function getCollectionProgress() {
+      const total = ITEMS.uniform.length + ITEMS.ball.length + ITEMS.spike.length;
+      const unlockedSet = new Set(saveData.unlocked || []);
+      const count = [
+        ...ITEMS.uniform,
+        ...ITEMS.ball,
+        ...ITEMS.spike
+      ].filter(i => unlockedSet.has(i.id)).length;
+      const remain = Math.max(0, total - count);
+      const pct = Math.min(100, Math.round((count / Math.max(1, total)) * 100));
+      return { count, total, remain, pct };
+    }
+
+    function updateCollectionProgressUI() {
+      const { count, total, remain, pct } = getCollectionProgress();
+      const mainText = `あつめた アイテム：${count} / ${total}こ`;
+      const subText = remain === 0
+        ? '👑 コンプリート！'
+        : remain === 1
+          ? '👑 つぎで サムライブルー！'
+          : `👑 あと ${remain}こ`;
+
+      ['cust', 'res'].forEach(prefix => {
+        const t = document.getElementById(prefix + '-collection-text');
+        const s = document.getElementById(prefix + '-collection-sub');
+        const b = document.getElementById(prefix + '-collection-bar');
+        if (t) t.textContent = mainText;
+        if (s) s.textContent = subText;
+        if (b) b.style.width = `${pct}%`;
+      });
+    }
 
     function loadSave() {
       try {
@@ -1204,11 +1281,15 @@
       return order;
     }
 
-    /* --- おうちの人 せってい（パスワード 0314） --- */
+    /* --- おうちの人 せってい（パスワード 0314・誤入力リセット中ロック付き） --- */
     let parentPassInput = '';
+    let parentPassLocked = false;
+    let parentPassResetTimer = null;
 
     function openParentPasswordModal() {
+      if (parentPassResetTimer) { clearTimeout(parentPassResetTimer); parentPassResetTimer = null; }
       parentPassInput = '';
+      parentPassLocked = false;
       updateParentPassDots();
       document.getElementById('parent-pass-err').textContent = '';
       document.getElementById('modal-parent-pass').classList.remove('hidden');
@@ -1221,7 +1302,7 @@
     }
 
     function inputParentDigit(d) {
-      if (parentPassInput.length >= 4) return;
+      if (parentPassLocked || parentPassInput.length >= 4) return;
       playSFX('kick');
       parentPassInput += d;
       updateParentPassDots();
@@ -1233,9 +1314,13 @@
           document.getElementById('modal-parent-settings').classList.remove('hidden');
         } else {
           playSFX('wrong');
+          parentPassLocked = true;
           document.getElementById('parent-pass-err').textContent = 'パスワードが ちがうよ';
-          setTimeout(() => {
+          if (parentPassResetTimer) clearTimeout(parentPassResetTimer);
+          parentPassResetTimer = setTimeout(() => {
+            parentPassResetTimer = null;
             parentPassInput = '';
+            parentPassLocked = false;
             updateParentPassDots();
           }, 450);
         }
@@ -1243,15 +1328,99 @@
     }
 
     function clearParentDigit() {
+      if (parentPassLocked) return;
       parentPassInput = parentPassInput.slice(0, -1);
       document.getElementById('parent-pass-err').textContent = '';
       updateParentPassDots();
     }
 
     function closeParentModals() {
+      if (parentPassResetTimer) { clearTimeout(parentPassResetTimer); parentPassResetTimer = null; }
+      parentPassLocked = false;
       document.getElementById('modal-parent-pass').classList.add('hidden');
       document.getElementById('modal-parent-settings').classList.add('hidden');
+      document.getElementById('modal-reset-confirm').classList.add('hidden');
       updateHomeUI();
+    }
+
+    /* --- ★・報酬リセット（二段階確認カスタムモーダル） --- */
+    function openResetConfirm(step = 1) {
+      const modal = document.getElementById('modal-reset-confirm');
+      const card = document.getElementById('reset-modal-card');
+      const icon = document.getElementById('reset-modal-icon');
+      const title = document.getElementById('reset-modal-title');
+      const body = document.getElementById('reset-modal-body');
+      const summary = document.getElementById('reset-modal-summary');
+      const actions = document.getElementById('reset-modal-actions');
+      if (!modal || !card) return;
+
+      const prog = getCollectionProgress();
+
+      if (step === 1) {
+        // 第1段階の確認
+        playSFX('kick');
+        card.className = 'bg-white rounded-3xl p-5 max-w-sm w-full text-center shadow-2xl border-4 border-amber-400 animate-pop';
+        icon.textContent = '⚠️';
+        title.textContent = 'ほんとうに もどしますか？（1 / 2）';
+        title.className = 'text-lg sm:text-xl font-black text-amber-700 mb-2';
+        body.textContent = 'かくとくした ★（スター）・クリアかいすう・ごほうびアイテムを さいしょの じょうたいに もどします。（おうちの人 せっていは のこります）';
+        summary.classList.add('hidden');
+        actions.className = 'grid grid-cols-2 gap-2.5';
+        actions.innerHTML = `
+          <button onclick="closeResetConfirm()" class="game-btn bg-slate-200 text-slate-700 font-black py-3 rounded-2xl text-sm">やめる</button>
+          <button id="btn-reset-step2" onclick="openResetConfirm(2)" class="game-btn bg-gradient-to-b from-amber-400 to-orange-500 text-white font-black py-3 rounded-2xl text-sm">つぎへ すすむ</button>
+        `;
+      } else if (step === 2) {
+        // 第2段階の最終確認
+        playSFX('wrong');
+        card.className = 'bg-white rounded-3xl p-5 max-w-sm w-full text-center shadow-2xl border-4 border-red-500 animate-pop';
+        icon.textContent = '🚨';
+        title.textContent = 'さいしゅう かくにん（2 / 2）';
+        title.className = 'text-lg sm:text-xl font-black text-red-600 mb-2';
+        body.textContent = 'もとに もどすことは できません！ ほんとうに ★と ごほうびを さいしょに もどしますか？';
+        summary.textContent = `いまの データ：★${saveData.stars} ／ ${saveData.clears}かい ／ アイテム ${prog.count}/${prog.total}こ`;
+        summary.classList.remove('hidden');
+        actions.className = 'grid grid-cols-2 gap-2.5';
+        actions.innerHTML = `
+          <button onclick="closeResetConfirm()" class="game-btn bg-slate-200 text-slate-700 font-black py-3 rounded-2xl text-sm">やめる</button>
+          <button id="btn-reset-execute" onclick="executeProgressReset()" class="game-btn bg-gradient-to-b from-rose-500 to-red-600 text-white font-black py-3 rounded-2xl text-sm">はい、リセットする</button>
+        `;
+      } else {
+        // 完了表示
+        card.className = 'bg-white rounded-3xl p-5 max-w-sm w-full text-center shadow-2xl border-4 border-emerald-500 animate-pop';
+        icon.textContent = '✅';
+        title.textContent = 'リセット かんりょう！';
+        title.className = 'text-lg sm:text-xl font-black text-emerald-700 mb-2';
+        body.textContent = 'かくとくした ★と ごほうびアイテムを さいしょの じょうたいに もどしました。';
+        summary.classList.add('hidden');
+        actions.className = 'grid grid-cols-1';
+        actions.innerHTML = `
+          <button onclick="closeResetConfirm()" class="game-btn bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-black py-3 rounded-2xl text-base">OK</button>
+        `;
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeResetConfirm() {
+      document.getElementById('modal-reset-confirm').classList.add('hidden');
+    }
+
+    function executeProgressReset() {
+      // 保護者設定（settings）は維持し、★・クリア回数・解放アイテム・装備のみ初期状態へ戻す
+      saveData.stars = 0;
+      saveData.clears = 0;
+      saveData.unlocked = ['u_blue', 'b_normal', 's_white'];
+      saveData.equipped = { uniform: 'u_blue', ball: 'b_normal', spike: 's_white' };
+      saveData.lastUnlockedCat = null;
+      persistSave();
+
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.refreshEquipment();
+      }
+      updateHomeUI();
+      updateCollectionProgressUI();
+      playSFX('correct');
+      openResetConfirm(3);
     }
 
     function updateParentSetting(key, value) {
@@ -1303,9 +1472,22 @@
       soundEnabled = !soundEnabled;
       document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
       document.getElementById('sound-label').textContent = soundEnabled ? 'おと ON' : 'おと OFF';
-      if (!soundEnabled && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+      if (!soundEnabled) {
+        cancelSpeech();
       }
+      updateSoundOffBanner();
+    }
+
+    function updateSoundOffBanner() {
+      const banner = document.getElementById('sound-off-banner');
+      if (!banner) return;
+      const needSoundWarn = !soundEnabled && currentScreen === 'practice' && currentPractice.type === 'dribble';
+      banner.classList.toggle('hidden', !needSoundWarn);
+    }
+
+    function enableSoundAndRepeat() {
+      if (!soundEnabled) toggleSound();
+      repeatCurrentPrompt();
     }
 
     /* 全画面表示（フルスクリーン）の切り替え */
@@ -1345,7 +1527,7 @@
 
     /* Web Speech API で読み間違いやすい単語の発音補正マップ（表示は変えず読み上げだけ補正） */
     const SPEECH_FIXES = [
-      [/スローイン/g, 'スロー、いん']
+      [/スローイン/g, 'すろおいん']
     ];
 
     function normalizeSpeechText(text) {
@@ -1356,15 +1538,34 @@
       return fixed;
     }
 
+    let speechTimer = null;
+    function cancelSpeech() {
+      if (speechTimer) {
+        clearTimeout(speechTimer);
+        speechTimer = null;
+      }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
     function speak(text, rate = 0.95) {
       if (!soundEnabled || !('speechSynthesis' in window)) return;
       try {
-        window.speechSynthesis.cancel();
-        const uttr = new SpeechSynthesisUtterance(normalizeSpeechText(text));
-        uttr.lang = 'ja-JP';
-        uttr.rate = rate;
-        uttr.pitch = 1.1;
-        window.speechSynthesis.speak(uttr);
+        cancelSpeech();
+        const fixedText = normalizeSpeechText(text);
+        // Fire HD 8 (Silk/Android) での cancel() 直後の発話スキップ防止のため極短遅延を挟む
+        speechTimer = setTimeout(() => {
+          speechTimer = null;
+          if (!soundEnabled) return;
+          try {
+            const uttr = new SpeechSynthesisUtterance(fixedText);
+            uttr.lang = 'ja-JP';
+            uttr.rate = rate;
+            uttr.pitch = 1.1;
+            window.speechSynthesis.speak(uttr);
+          } catch (e) { console.warn('Speech failed', e); }
+        }, 45);
       } catch (e) { console.warn('Speech failed', e); }
     }
 
@@ -2206,10 +2407,36 @@
     let currentCustTab = 'uniform';
     let selectedDictIndex = 0;
 
+    /* 画面遷移・中断時の遅延タイマー一括管理（画面乗っ取りバグ防止） */
+    let sessionToken = 0;
+    const activeGameTimers = new Set();
+
+    function scheduleGameTimer(fn, delay) {
+      const token = sessionToken;
+      const id = setTimeout(() => {
+        activeGameTimers.delete(id);
+        if (token !== sessionToken) return;
+        fn();
+      }, delay);
+      activeGameTimers.add(id);
+      return id;
+    }
+
+    function clearAllGameTimers() {
+      sessionToken++;
+      activeGameTimers.forEach(id => clearTimeout(id));
+      activeGameTimers.clear();
+    }
+
     function openScreen(name) {
+      clearAllGameTimers();
       stopLiftingLoop();
       stopHeadingLoop();
       currentScreen = name;
+      const toast = document.getElementById('feedback-toast');
+      if (toast) toast.classList.add('hidden');
+      const banner = document.getElementById('sound-off-banner');
+      if (banner && name !== 'practice') banner.classList.add('hidden');
       ['home', 'practice', 'halftime', 'pk', 'result', 'customize', 'dictionary', 'freeplay'].forEach(id => {
         const el = document.getElementById('screen-' + id);
         if (el) el.classList.add('hidden');
@@ -2260,9 +2487,10 @@
 
     function forceReturnHome() {
       closeConfirmHome();
+      clearAllGameTimers();
       stopLiftingLoop();
       stopHeadingLoop();
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      cancelSpeech();
       openScreen('home');
     }
 
@@ -2302,6 +2530,7 @@
     function renderCustomize() {
       document.getElementById('cust-player-svg').innerHTML = renderPlayerSVG();
       document.getElementById('cust-ball-svg').innerHTML = renderBallSVG();
+      updateCollectionProgressUI();
 
       const grid = document.getElementById('cust-grid');
       const list = ITEMS[currentCustTab] || [];
@@ -2427,6 +2656,7 @@
       type: null,
       qIndex: 0,
       totalQ: 5,
+      deck: [],
       wrongCount: 0,
       locked: false,
       promptVoice: '',
@@ -2435,7 +2665,7 @@
       data: null
     };
 
-    /* ひっさつゲージUI更新 */
+    /* テンションゲージUI更新 */
     function updateSpecialGaugeUI() {
       const wrap = document.getElementById('special-gauge-wrap');
       const fill = document.getElementById('special-gauge-fill');
@@ -2446,8 +2676,8 @@
       const c = Math.max(0, Math.min(SPECIAL_COMBO_MAX, courseState.specialCombo));
       const isMax = c >= SPECIAL_COMBO_MAX;
       fill.style.width = `${(c / SPECIAL_COMBO_MAX) * 100}%`;
-      orbs.textContent = isMax ? '🔥🔥🔥 OK!' : ('🔥'.repeat(c) + '⚪'.repeat(SPECIAL_COMBO_MAX - c));
-      label.textContent = isMax ? 'ひっさつ じゅんび OK！' : 'ひっさつ ゲージ';
+      orbs.textContent = isMax ? '🔥🔥🔥 MAX!' : ('🔥'.repeat(c) + '⚪'.repeat(SPECIAL_COMBO_MAX - c));
+      label.textContent = isMax ? 'テンション まんたん！' : 'テンション ゲージ';
       if (isMax) {
         wrap.classList.add('special-ready-bar', 'bg-gradient-to-r', 'from-orange-600', 'via-amber-500', 'to-rose-600');
         wrap.classList.remove('bg-slate-900/80');
@@ -2558,8 +2788,8 @@
       const fillBar = document.getElementById('progress-bar-fill');
 
       if (courseState.isFreePlay) {
-        halfLabel.textContent = 'フリー';
-        stepLabel.textContent = '1 / 1';
+        halfLabel.textContent = 'れんしゅう';
+        stepLabel.textContent = '';
         fillBar.style.width = '100%';
       } else {
         const totalSteps = orderLen * 2;
@@ -2590,6 +2820,7 @@
     }
 
     function triggerGameOver() {
+      clearAllGameTimers();
       stopLiftingLoop();
       stopHeadingLoop();
       currentPractice.locked = true;
@@ -2606,11 +2837,69 @@
         clearTimeout(gameOverTimer);
         gameOverTimer = null;
       }
+      clearAllGameTimers();
       document.getElementById('modal-gameover').classList.add('hidden');
       stopLiftingLoop();
       stopHeadingLoop();
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      cancelSpeech();
       openScreen('home');
+    }
+
+    /* 1セット内で問題が重複しない出題デッキを生成 */
+    function buildPracticeDeck(type, count) {
+      if (type === 'pass') {
+        return shuffle(SOCCER_TERMS).slice(0, count);
+      }
+      if (type === 'dribble') {
+        const deck = [];
+        const used = new Set();
+        let guard = 0;
+        while (deck.length < count && guard++ < 80) {
+          const q = generateConfusing3Digits();
+          if (!used.has(q.target)) {
+            used.add(q.target);
+            deck.push(q);
+          }
+        }
+        return deck;
+      }
+      if (type === 'shoot') {
+        const deck = [];
+        const used = new Set();
+        let guard = 0;
+        while (deck.length < count && guard++ < 100) {
+          const q = generateCalcQuestion();
+          const key = `${q.a}${q.op}${q.b}`;
+          if (!used.has(key)) {
+            used.add(key);
+            deck.push(q);
+          }
+        }
+        return deck;
+      }
+      if (type === 'throwin') {
+        // なかま・しりとり3問（重複なし）＋ かずくらべ2問（重複なし）をシャッフル
+        const bankPick = shuffle(THROWIN_BANK).slice(0, Math.min(3, count)).map(item => ({
+          prompt: `<span class="text-teal-600">${item.prompt}</span>`,
+          voice: item.voice,
+          ans: item.ans,
+          choices: shuffle([item.ans, ...item.others]),
+          hint: item.hint
+        }));
+        const numPick = [];
+        const usedKeys = new Set();
+        let guard = 0;
+        while (bankPick.length + numPick.length < count && guard++ < 60) {
+          const nq = generateThrowinNumberQuestion();
+          const k = nq.choices.join('-') + nq.ans;
+          if (!usedKeys.has(k)) {
+            usedKeys.add(k);
+            numPick.push(nq);
+          }
+        }
+        return shuffle([...bankPick, ...numPick]);
+      }
+      return [];
     }
 
     function startPracticeStep() {
@@ -2618,10 +2907,12 @@
       updateProgressHeader();
       updateSpecialGaugeUI();
       const type = courseState.order[courseState.stepIndex];
+      const totalQ = type === 'lifting' ? 10 : 5;
       currentPractice = {
         type,
         qIndex: 0,
-        totalQ: type === 'lifting' ? 10 : 5,
+        totalQ,
+        deck: buildPracticeDeck(type, totalQ),
         wrongCount: 0,
         locked: false,
         promptVoice: '',
@@ -2630,6 +2921,7 @@
         data: null
       };
       hideHint();
+      updateSoundOffBanner();
       if (type === 'pass') loadPassQuestion();
       else if (type === 'dribble') loadDribbleQuestion();
       else if (type === 'shoot') loadShootQuestion();
@@ -2691,6 +2983,11 @@
     }
 
     function repeatCurrentPrompt() {
+      if (!soundEnabled) {
+        updateSoundOffBanner();
+        showFeedback('🔇 おとを ON に してね！', false, 1300);
+        return;
+      }
       if (currentPractice.promptVoice) {
         speak(currentPractice.promptVoice);
       }
@@ -2859,7 +3156,8 @@
       currentPractice.wrongCount = 0;
       currentPractice.locked = false;
 
-      const term = SOCCER_TERMS[Math.floor(Math.random() * SOCCER_TERMS.length)];
+      const term = (currentPractice.deck && currentPractice.deck[currentPractice.qIndex])
+        || SOCCER_TERMS[Math.floor(Math.random() * SOCCER_TERMS.length)];
       const choices = shuffle([term.kata, ...term.distractors]);
 
       currentPractice.data = { term, choices };
@@ -2968,7 +3266,7 @@
         ball.style.transform = 'translate(-50%, -50%) scale(0.85)';
       }
 
-      setTimeout(() => {
+      scheduleGameTimer(() => {
         ballInner.classList.remove('animate-spin-ball', 'ball-trail-active', 'ball-special-active');
         if (isCorrect) {
           mateEl.classList.add('animate-happy');
@@ -2982,9 +3280,9 @@
             speak(`レインボー パス！ ${chosenWord}！`);
           } else {
             showFeedback(gotStar ? (sp.justMaxed ? 'ナイス パス！ 🔥まんたん！' : 'ナイス パス！ ★+1') : 'ナイス パス！', true, 1000);
-            speak(sp.justMaxed ? `ナイス パス！ ${chosenWord}！ ゲージ まんたん！` : `ナイス パス！ ${chosenWord}！`);
+            speak(sp.justMaxed ? `ナイス パス！ ${chosenWord}！ テンション まんたん！` : `ナイス パス！ ${chosenWord}！`);
           }
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             currentPractice.qIndex++;
             if (currentPractice.qIndex < currentPractice.totalQ) {
               loadPassQuestion();
@@ -2994,14 +3292,14 @@
           }, 1150);
         } else {
           choiceBtn.classList.add('animate-shake');
-          setTimeout(() => choiceBtn.classList.remove('animate-shake'), 500);
+          scheduleGameTimer(() => choiceBtn.classList.remove('animate-shake'), 500);
           const isOver = handleWrongAttempt(`おしい！ それは ${chosenWord} だよ。もういちど！`, choiceBtn);
           if (isOver) return;
           // ボールを足元へ戻す（1.2秒クールダウン）
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             positionPassBallAtKicker(true);
           }, 450);
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             currentPractice.locked = false;
           }, 1200);
         }
@@ -3035,8 +3333,9 @@
       currentPractice.wrongCount = 0;
       currentPractice.locked = false;
 
-      const q = generateConfusing3Digits();
+      const q = (currentPractice.deck && currentPractice.deck[currentPractice.qIndex]) || generateConfusing3Digits();
       currentPractice.data = q;
+      updateSoundOffBanner();
       const digits = q.target.split('');
       currentPractice.promptVoice = `${q.target}ばん の コーンへ ドリブル！`;
       currentPractice.hintHTML = `<span>ひだりから <strong class="text-2xl text-rose-600">${digits.join(' ・ ')}</strong> の じゅんばんだよ！</span>`;
@@ -3143,7 +3442,7 @@
         runner.style.top = `${coneCenter.y + coneCenter.h * 0.45}px`;
       }
 
-      setTimeout(() => {
+      scheduleGameTimer(() => {
         if (isCorrect) {
           if (!is3D && coneCenter) {
             // コーンの横を華麗に抜き去るフェイント！（2D用）
@@ -3162,10 +3461,10 @@
             speak(`スーパー ドリブル！ ${chosenNum}ばん！`);
           } else {
             showFeedback(gotStar ? (sp.justMaxed ? 'ナイス ドリブル！ 🔥まんたん！' : 'ナイス ドリブル！ ★+1') : 'ナイス ドリブル！', true, 1000);
-            speak(sp.justMaxed ? `ナイス ドリブル！ ${chosenNum}ばん！ ゲージ まんたん！` : `ナイス ドリブル！ ${chosenNum}ばん！`);
+            speak(sp.justMaxed ? `ナイス ドリブル！ ${chosenNum}ばん！ テンション まんたん！` : `ナイス ドリブル！ ${chosenNum}ばん！`);
           }
 
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             playerInner.classList.remove('animate-run');
             ballInner.classList.remove('animate-spin-ball', 'ball-trail-active', 'ball-special-active');
             currentPractice.qIndex++;
@@ -3179,15 +3478,15 @@
           playerInner.classList.remove('animate-run');
           ballInner.classList.remove('animate-spin-ball', 'ball-trail-active');
           coneBtn.classList.add('animate-shake');
-          setTimeout(() => coneBtn.classList.remove('animate-shake'), 500);
+          scheduleGameTimer(() => coneBtn.classList.remove('animate-shake'), 500);
           const isOver = handleWrongAttempt(`おっと！ それは ${chosenNum}ばん だよ。もういちど！`, coneBtn);
           if (isOver) return;
 
           // スタート位置に戻る（1.2秒クールダウン）
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             positionDribbleStart(true);
           }, 400);
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             currentPractice.locked = false;
           }, 1200);
         }
@@ -3279,7 +3578,7 @@
       currentPractice.wrongCount = 0;
       currentPractice.locked = false;
 
-      const q = generateCalcQuestion();
+      const q = (currentPractice.deck && currentPractice.deck[currentPractice.qIndex]) || generateCalcQuestion();
       currentPractice.data = q;
       const opWord = q.op === '+' ? 'たす' : 'ひく';
       currentPractice.promptVoice = `${q.a} ${opWord} ${q.b} の コースを ねらって シュート！`;
@@ -3429,7 +3728,7 @@
         }
       }
 
-      setTimeout(() => {
+      scheduleGameTimer(() => {
         ballInner.classList.remove('animate-spin-ball', 'ball-trail-active', 'ball-special-active');
         if (isCorrect) {
           goal.classList.add('animate-net-shake');
@@ -3443,10 +3742,10 @@
             speak(`ファイヤー シュート！ ゴーーール！ こたえは ${chosenVal}！`);
           } else {
             showFeedback(gotStar ? (sp.justMaxed ? 'ゴーーール！！ 🔥まんたん！' : 'ゴーーール！！ ★+1') : 'ゴーーール！！', true, 1000);
-            speak(sp.justMaxed ? `ナイス シュート！ こたえは ${chosenVal}！ ゲージ まんたん！` : `ナイス シュート！ こたえは ${chosenVal}！`);
+            speak(sp.justMaxed ? `ナイス シュート！ こたえは ${chosenVal}！ テンション まんたん！` : `ナイス シュート！ こたえは ${chosenVal}！`);
           }
 
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             currentPractice.qIndex++;
             if (currentPractice.qIndex < currentPractice.totalQ) {
               loadShootQuestion();
@@ -3456,7 +3755,7 @@
           }, 1200);
         } else {
           targetBtn.classList.add('animate-shake');
-          setTimeout(() => targetBtn.classList.remove('animate-shake'), 500);
+          scheduleGameTimer(() => targetBtn.classList.remove('animate-shake'), 500);
 
           // キーパーがボールを勢いよく外側へ弾き返す演出（2D用）
           if (!is3D && tc) {
@@ -3473,13 +3772,13 @@
           const isOver = handleWrongAttempt('キーパーに はじかれた！ もういちど けいさんしてみよう！', targetBtn);
           if (isOver) return;
 
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             ballInner.classList.remove('animate-spin-ball');
             keeper.style.transform = 'translate(-50%, 0) rotate(0deg)';
             if (keeperInner) keeperInner.classList.add('animate-keeper-idle');
             positionShootBallAtKicker(false);
           }, 700);
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             currentPractice.locked = false;
           }, 1250);
         }
@@ -3499,6 +3798,7 @@
       cleared: false,
       count: 0,
       target: 10,
+      perfectStreak: 0,
       ballY: 66,
       vy: 0,
       gravity: 0.095,
@@ -3537,6 +3837,7 @@
         cleared: false,
         count: 0,
         target: 10,
+        perfectStreak: 0,
         ballY: 66,
         vy: 0,
         gravity: 0.095,
@@ -3561,13 +3862,13 @@
           <!-- 判定メッセージ -->
           <div id="lift-judge-text" class="pointer-events-none absolute inset-x-0 top-24 text-center text-2xl sm:text-4xl font-black drop-shadow-[0_3px_0_rgba(0,0,0,0.6)] z-20"></div>
 
-          <!-- 通常キックゾーン（緑） -->
-          <div class="pointer-events-none absolute inset-x-4 rounded-2xl border-2 border-dashed border-emerald-200/70 bg-emerald-400/15" style="top: 44%; height: 32%;">
+          <!-- 通常キックゾーン（緑・3Dモード時は3Dボール軌道へ自動投影して完全一致） -->
+          <div id="lift-zone-nice" class="pointer-events-none absolute inset-x-4 rounded-2xl border-2 border-dashed border-emerald-200/70 bg-emerald-400/15" style="top: 44%; height: 32%;">
             <span class="absolute right-2 top-1 text-[11px] sm:text-xs font-black text-emerald-100">ナイス ゾーン</span>
           </div>
 
-          <!-- ぴったりゾーン（黄色・パーフェクト） -->
-          <div class="pointer-events-none absolute inset-x-4 rounded-2xl border-3 border-yellow-300 bg-yellow-300/30 flex items-center justify-end pr-2 shadow-[0_0_16px_rgba(253,224,71,0.45)]" style="top: 56%; height: 14%;">
+          <!-- ぴったりゾーン（黄色・パーフェクト・3Dモード時は3D黄色リングと完全一致） -->
+          <div id="lift-zone-perfect" class="pointer-events-none absolute inset-x-4 rounded-2xl border-3 border-yellow-300 bg-yellow-300/30 flex items-center justify-end pr-2 shadow-[0_0_16px_rgba(253,224,71,0.45)]" style="top: 56%; height: 14%;">
             <span class="text-xs sm:text-sm font-black text-yellow-100 drop-shadow">✨ ぴったり ゾーン！ ✨</span>
           </div>
 
@@ -3602,14 +3903,31 @@
       if (typeof Game3D !== 'undefined' && Game3D.ready) {
         Game3D.setMode('lifting');
         Game3D.syncLiftingBall(66, false, false);
+        requestAnimationFrame(syncLiftingZones3D);
       }
 
       speak(currentPractice.promptVoice);
     }
 
+    /* 3Dリフティングの実際のボール高さに合わせてナイス帯・ぴったり帯を投影配置する */
+    function syncLiftingZones3D() {
+      if (typeof Game3D === 'undefined' || !Game3D.ready) return;
+      const area = document.getElementById('lift-area');
+      const niceEl = document.getElementById('lift-zone-nice');
+      const perfEl = document.getElementById('lift-zone-perfect');
+      if (!area || !niceEl || !perfEl) return;
+      const b = Game3D.getLiftingZoneScreenBounds(area);
+      if (!b) return;
+      niceEl.style.top = `${b.niceTop}px`;
+      niceEl.style.height = `${b.niceHeight}px`;
+      perfEl.style.top = `${b.perfectTop}px`;
+      perfEl.style.height = `${b.perfectHeight}px`;
+    }
+
     function beginLifting() {
       const overlay = document.getElementById('lift-start-overlay');
       if (overlay) overlay.classList.add('hidden');
+      if (typeof Game3D !== 'undefined' && Game3D.ready) syncLiftingZones3D();
 
       liftingState.active = true;
       liftingState.started = true;
@@ -3652,6 +3970,7 @@
       if (liftingState.fallingOut) return;
       liftingState.fallingOut = true;
       liftingState.started = false;
+      liftingState.perfectStreak = 0;
 
       const ballEl = document.getElementById('lift-ball');
       const ballInner = document.getElementById('lift-ball-inner');
@@ -3710,7 +4029,7 @@
           const ballEl = document.getElementById('lift-ball');
           if (ballEl) ballEl.style.top = '80%';
           liftingState.active = false;
-          liftingState.retryTimer = setTimeout(() => {
+          liftingState.retryTimer = scheduleGameTimer(() => {
             showLiftingRetryOverlay();
           }, 550);
           return;
@@ -3723,7 +4042,7 @@
           if (ballEl) ballEl.style.top = '80%';
           triggerLiftingFail('💦 おちた！', 'おちちゃった！ もういちど！', 'おっと！ おちちゃった！ もういちど はじめるを おしてね！');
           liftingState.active = false;
-          liftingState.retryTimer = setTimeout(() => {
+          liftingState.retryTimer = scheduleGameTimer(() => {
             showLiftingRetryOverlay();
           }, 750);
           return;
@@ -3788,11 +4107,22 @@
       document.getElementById('practice-q-counter').textContent = `${liftingState.count}/${liftingState.target}`;
 
       if (isPerfect) {
-        // パーフェクト：高く上がり、金色に光る！
+        // パーフェクト：高く上がり、金色に光る！ぴったり連続でテンションゲージ上昇！
+        liftingState.perfectStreak++;
         liftingState.vy = -3.35;
         playSFX('kick');
         playSFX('perfect');
-        showLiftJudgeText('✨ すごい！！ ✨', 'text-yellow-300');
+        let judgeMsg = '✨ すごい！！ ✨';
+        if (liftingState.perfectStreak >= 2) {
+          if (courseState.specialCombo < SPECIAL_COMBO_MAX) {
+            courseState.specialCombo++;
+            updateSpecialGaugeUI();
+          }
+          judgeMsg = courseState.specialCombo >= SPECIAL_COMBO_MAX
+            ? `✨ ${liftingState.perfectStreak}れんぞく！ テンション まんたん！ 🔥`
+            : `✨ ${liftingState.perfectStreak}れんぞく ぴったり！ 🔥`;
+        }
+        showLiftJudgeText(judgeMsg, 'text-yellow-300');
         triggerSuccessEffect(ballEl, 14);
         if (ballInner) {
           ballInner.classList.add('ball-glow-perfect');
@@ -3802,7 +4132,8 @@
           }, 700);
         }
       } else {
-        // 通常成功
+        // 通常成功（ぴったり連続はリセット）
+        liftingState.perfectStreak = 0;
         liftingState.vy = -2.65;
         playSFX('kick');
         showLiftJudgeText('ナイス！', 'text-emerald-200');
@@ -3813,24 +4144,40 @@
         speak('ごかい！ そのちょうし！');
       }
 
-      // 合計10回達成でクリア！（ループは止めず、ボールが高く打ち上がる演出を見せる）
+      // 合計10回達成でクリア！（ゲージ満タンなら10回目に必殺リフティング発動！）
       if (liftingState.count >= liftingState.target) {
         liftingState.cleared = true;
         liftingState.started = false;
-        liftingState.vy = Math.min(liftingState.vy, -3.2);
+        liftingState.vy = Math.min(liftingState.vy, -3.45);
         if (ballInner) ballInner.classList.add('ball-glow-perfect');
 
-        courseState.sessionStars += 2;
-        if (courseState.specialCombo < SPECIAL_COMBO_MAX) {
-          courseState.specialCombo++;
+        const fireSpecial = courseState.specialCombo >= SPECIAL_COMBO_MAX;
+        if (fireSpecial) {
+          courseState.specialCombo = 0;
+          courseState.sessionStars += 3; // クリア★+2 ＋ 必殺ボーナス★+1
           updateSpecialGaugeUI();
+          updateProgressHeader();
+          playSFX('special');
+          if (ballInner) ballInner.classList.add('ball-special-active');
+          if (typeof Game3D !== 'undefined' && Game3D.ready) {
+            Game3D.triggerSpecialAura('lifting');
+          }
+          triggerSuccessEffect(ballEl, 36);
+          showFeedback('🔥 スーパー リフティング！！ ★+3', true, 1300);
+          speak('スーパー リフティング！ じゅっかい クリア！');
+        } else {
+          courseState.sessionStars += 2;
+          if (courseState.specialCombo < SPECIAL_COMBO_MAX) {
+            courseState.specialCombo++;
+            updateSpecialGaugeUI();
+          }
+          updateProgressHeader();
+          playSFX('correct');
+          triggerSuccessEffect(ballEl, 32);
+          showFeedback('10かい クリア！！ ★+2', true, 1200);
+          speak('じゅっかい クリア！ ナイス インステップ！');
         }
-        updateProgressHeader();
-        playSFX('correct');
-        triggerSuccessEffect(ballEl, 32);
-        showFeedback('10かい クリア！！ ★+2', true, 1200);
-        speak('じゅっかい クリア！ ナイス インステップ！');
-        setTimeout(() => {
+        scheduleGameTimer(() => {
           stopLiftingLoop();
           nextPracticeStep();
         }, 1350);
@@ -4000,7 +4347,7 @@
         playSFX('wrong');
         showHeadJudgeText('💦 とおりすぎた！ つぎ いこう！', 'text-rose-300');
         triggerWrongEffect(null, '💦 おしい！');
-        headingState.nextTimer = setTimeout(() => launchNextHeadingBall(), 1100);
+        headingState.nextTimer = scheduleGameTimer(() => launchNextHeadingBall(), 1100);
         return;
       }
 
@@ -4032,6 +4379,7 @@
         document.getElementById('head-big-num').textContent = `${headingState.count} / ${headingState.target}`;
         document.getElementById('practice-q-counter').textContent = `${headingState.count}/${headingState.target}`;
 
+        const isClearedNow = headingState.count >= headingState.target;
         const sp = isPerfect ? handleSpecialGaugeOnCorrect(true, false, 'heading') : { fired: false, justMaxed: false };
         if (typeof Game3D !== 'undefined' && Game3D.ready) {
           Game3D.playHeadingHit(isPerfect || sp.fired);
@@ -4039,12 +4387,12 @@
         if (sp.fired) {
           showHeadJudgeText('🔥 メテオ ヘディング！！', 'text-yellow-300');
           triggerSuccessEffect(null, 32);
-          speak('メテオ ヘディング！ ゴーーール！');
+          if (!isClearedNow) speak('メテオ ヘディング！ ゴーーール！');
         } else if (isPerfect) {
           playSFX('perfect');
           showHeadJudgeText('✨ スーパー ヘディング！！ ✨', 'text-yellow-300');
           triggerSuccessEffect(null, 20);
-          speak('スーパー ヘディング！');
+          if (!isClearedNow) speak(sp.justMaxed ? 'スーパー ヘディング！ テンション まんたん！' : 'スーパー ヘディング！');
         } else {
           playSFX('kick');
           playSFX('correct');
@@ -4052,14 +4400,17 @@
           triggerSuccessEffect(null, 14);
         }
 
-        if (headingState.count >= headingState.target) {
+        if (isClearedNow) {
           courseState.sessionStars += 2;
           updateProgressHeader();
-          showFeedback('ヘディング 5ほん クリア！！ ★+2', true, 1200);
-          speak('ごほん クリア！ ナイス ヘディング！');
-          headingState.nextTimer = setTimeout(() => nextPracticeStep(), 1350);
+          showFeedback(sp.fired ? '🔥 メテオ ヘディングで クリア！！ ★+3' : 'ヘディング 5ほん クリア！！ ★+2', true, 1200);
+          // 5本目クリア時は読み上げが上書きされないよう1文に統合
+          if (sp.fired) speak('メテオ ヘディング！ ごほん クリア！ すごい！');
+          else if (isPerfect) speak('スーパー ヘディング！ ごほん クリア！');
+          else speak('ごほん クリア！ ナイス ヘディング！');
+          headingState.nextTimer = scheduleGameTimer(() => nextPracticeStep(), 1350);
         } else {
-          headingState.nextTimer = setTimeout(() => launchNextHeadingBall(), 1100);
+          headingState.nextTimer = scheduleGameTimer(() => launchNextHeadingBall(), 1100);
         }
       } else {
         // 早すぎ・遅すぎ（ライフは減らない）
@@ -4068,46 +4419,65 @@
         const msg = headingState.progress < 1.0 ? 'はやかった！ もういちど！' : 'おそかった！ もういちど！';
         showHeadJudgeText('💦 ' + msg, 'text-rose-300');
         triggerWrongEffect(null, '💦 もういちど！');
-        headingState.nextTimer = setTimeout(() => launchNextHeadingBall(), 1100);
+        headingState.nextTimer = scheduleGameTimer(() => launchNextHeadingBall(), 1100);
       }
     }
 
     /* =========================================================================
-       10.6 新種目6：ねらえ！ スローイン（なかま探し・しりとり・かずくらべ）
+       10.6 新種目6：ねらえ！ スローイン（なかま探し・しりとり24問＋かずくらべ）
        ========================================================================= */
     const THROWIN_BANK = [
+      // いろ の なかま
       { prompt: '「あかい もの」は どれ？', voice: 'あかい ものは どれ？ スローインしよう！', ans: '🍎 りんご', others: ['🍌 ばなな', '🥦 ぶろっこりー'], hint: 'まっかな くだものだよ！' },
       { prompt: '「きいろい もの」は どれ？', voice: 'きいろい ものは どれ？ スローインしよう！', ans: '🍌 ばなな', others: ['🍓 いちご', '🍇 ぶどう'], hint: 'さるさんが すきな くだものだよ！' },
+      { prompt: '「みどりの もの」は どれ？', voice: 'みどりの ものは どれ？ スローインしよう！', ans: '🥦 ぶろっこりー', others: ['🍊 みかん', '🍓 いちご'], hint: 'もりの ような いろの やさいだよ！' },
+      { prompt: '「あおい もの」は どれ？', voice: 'あおい ものは どれ？ スローインしよう！', ans: '🐳 くじら', others: ['🍅 とまと', '🌻 ひまわり'], hint: 'うみの ような いろだよ！' },
+      { prompt: '「しろい もの」は どれ？', voice: 'しろい ものは どれ？ スローインしよう！', ans: '⛄ ゆきだるま', others: ['🍊 みかん', '🐸 かえる'], hint: 'ふゆに ふってくる つめたい ものだよ！' },
+      // いろいろな なかま
       { prompt: '「どうぶつ」は どれ？', voice: 'どうぶつは どれ？ スローインしよう！', ans: '🦁 らいおん', others: ['🚌 ばす', '⚽ ぼーる'], hint: 'いきていて うごく どうぶつだよ！' },
       { prompt: '「のりもの」は どれ？', voice: 'のりものは どれ？ スローインしよう！', ans: '🚄 しんかんせん', others: ['🐶 いぬ', '🍙 おにぎり'], hint: 'ひとを のせて はしるものだよ！' },
       { prompt: '「たべもの」は どれ？', voice: 'たべものは どれ？ スローインしよう！', ans: '🍙 おにぎり', others: ['👟 くつ', '✏️ えんぴつ'], hint: 'おいしく たべられる ものだよ！' },
-      { prompt: '「うみに いる もの」は どれ？', voice: 'うみに いる ものは どれ？ スローインしよう！', ans: '🐳 くじら', others: ['🦒 きりん', '🐘 ぞう'], hint: 'みずの なかを およぐよ！' },
+      { prompt: '「うみに いる もの」は どれ？', voice: 'うみに いる ものは どれ？ スローインしよう！', ans: '🐬 いるか', others: ['🦒 きりん', '🐘 ぞう'], hint: 'みずの なかを およぐよ！' },
       { prompt: '「そらを とぶ もの」は どれ？', voice: 'そらを とぶ ものは どれ？ スローインしよう！', ans: '✈️ ひこうき', others: ['🚗 くるま', '🚢 ふね'], hint: 'くもの うえを とぶよ！' },
+      { prompt: '「くだもの」は どれ？', voice: 'くだものは どれ？ スローインしよう！', ans: '🍑 もも', others: ['🥕 にんじん', '🌽 とうもろこし'], hint: 'あまくて おいしい くだものだよ！' },
+      { prompt: '「やさい」は どれ？', voice: 'やさいは どれ？ スローインしよう！', ans: '🥕 にんじん', others: ['🍰 けーき', '🍦 あいす'], hint: 'うさぎさんが すきな やさいだよ！' },
+      { prompt: '「むし」は どれ？', voice: 'むしは どれ？ スローインしよう！', ans: '🐞 てんとうむし', others: ['🐧 ぺんぎん', '🐢 かめ'], hint: 'ちいさくて はねが あるよ！' },
+      { prompt: '「おとが なる がっき」は どれ？', voice: 'おとが なる がっきは どれ？ スローインしよう！', ans: '🥁 たいこ', others: ['📚 ほん', '☂️ かさ'], hint: 'たたいて おとを だすよ！' },
+      { prompt: '「あしに はく もの」は どれ？', voice: 'あしに はく ものは どれ？ スローインしよう！', ans: '👟 すぱいく', others: ['🧢 ぼうし', '🧤 てぶくろ'], hint: 'サッカーを するとき あしに はくよ！' },
+      { prompt: '「よるに ひかる もの」は どれ？', voice: 'よるに ひかる ものは どれ？ スローインしよう！', ans: '🌙 おつきさま', others: ['🌻 ひまわり', '🍉 すいか'], hint: 'よるの そらに うかぶよ！' },
+      // しりとり（8問）
       { prompt: 'しりとり！「りんご」の つぎは？', voice: 'しりとり！ りんごの つぎ、ご から はじまるのは どれ？', ans: '🥅 ゴール', others: ['⚽ パス', '🧤 キーパー'], hint: '「ご」から はじまる ことばだよ！' },
       { prompt: 'しりとり！「トマト」の つぎは？', voice: 'しりとり！ トマトの つぎ、と から はじまるのは どれ？', ans: '⚽ トラップ', others: ['🏃 ドリブル', '📣 ホイッスル'], hint: '「と」から はじまる ことばだよ！' },
       { prompt: 'しりとり！「すいか」の つぎは？', voice: 'しりとり！ すいかの つぎ、か から はじまるのは どれ？', ans: '🐢 かめ', others: ['🐶 いぬ', '🐱 ねこ'], hint: '「か」から はじまる ことばだよ！' },
-      { prompt: 'しりとり！「ねこ」の つぎは？', voice: 'しりとり！ ねこの つぎ、こ から はじまるのは どれ？', ans: '🚩 コーナー', others: ['🟥 レッド', '🟨 イエロー'], hint: '「こ」から はじまる ことばだよ！' }
+      { prompt: 'しりとり！「ねこ」の つぎは？', voice: 'しりとり！ ねこの つぎ、こ から はじまるのは どれ？', ans: '🚩 コーナー', others: ['🟥 レッド', '🟨 イエロー'], hint: '「こ」から はじまる ことばだよ！' },
+      { prompt: 'しりとり！「あり」の つぎは？', voice: 'しりとり！ ありの つぎ、り から はじまるのは どれ？', ans: '🐿️ りす', others: ['🐻 くま', '🐵 さる'], hint: '「り」から はじまる どうぶつだよ！' },
+      { prompt: 'しりとり！「くま」の つぎは？', voice: 'しりとり！ くまの つぎ、ま から はじまるのは どれ？', ans: '🌰 まろん', others: ['🍓 いちご', '🍇 ぶどう'], hint: '「ま」から はじまる ことばだよ！' },
+      { prompt: 'しりとり！「ぱんだ」の つぎは？', voice: 'しりとり！ ぱんだの つぎ、だ から はじまるのは どれ？', ans: '🥁 だるま', others: ['🎈 ふうせん', '🎁 ぷれぜんと'], hint: '「だ」から はじまる ことばだよ！' },
+      { prompt: 'しりとり！「かさ」の つぎは？', voice: 'しりとり！ かさの つぎ、さ から はじまるのは どれ？', ans: '🐟 さかな', others: ['🐦 とり', '🐸 かえる'], hint: '「さ」から はじまる いきものだよ！' }
     ];
 
+    function generateThrowinNumberQuestion() {
+      const isHard = (saveData.settings && saveData.settings.digitCount === 4);
+      const maxNum = isHard ? 900 : 120;
+      const set = new Set();
+      while (set.size < 3) {
+        set.add(Math.floor(Math.random() * maxNum) + 12);
+      }
+      const nums = Array.from(set);
+      const askBig = Math.random() < 0.5;
+      const ansVal = askBig ? Math.max(...nums) : Math.min(...nums);
+      return {
+        prompt: askBig ? 'いちばん <span class="text-teal-600">おおきい かず</span> は どれ？' : 'いちばん <span class="text-teal-600">ちいさい かず</span> は どれ？',
+        voice: askBig ? 'いちばん おおきい かずに スローインしよう！' : 'いちばん ちいさい かずに スローインしよう！',
+        ans: String(ansVal),
+        choices: shuffle(nums.map(String)),
+        hint: askBig ? 'いちばん ひだりの すうじが おおきいのは どれかな？' : 'いちばん ひだりの すうじが ちいさいのは どれかな？'
+      };
+    }
+
     function generateThrowinQuestion() {
-      // 約40%で「かずの くらべっこ」、60%で「なかま・しりとり」
       if (Math.random() < 0.42) {
-        const isHard = (saveData.settings && saveData.settings.digitCount === 4);
-        const maxNum = isHard ? 900 : 120;
-        const set = new Set();
-        while (set.size < 3) {
-          set.add(Math.floor(Math.random() * maxNum) + 12);
-        }
-        const nums = Array.from(set);
-        const askBig = Math.random() < 0.5;
-        const ansVal = askBig ? Math.max(...nums) : Math.min(...nums);
-        return {
-          prompt: askBig ? 'いちばん <span class="text-teal-600">おおきい かず</span> は どれ？' : 'いちばん <span class="text-teal-600">ちいさい かず</span> は どれ？',
-          voice: askBig ? 'いちばん おおきい かずに スローインしよう！' : 'いちばん ちいさい かずに スローインしよう！',
-          ans: String(ansVal),
-          choices: shuffle(nums.map(String)),
-          hint: askBig ? 'ひだりの くらい（いちばん おおきい けた）を くらべてみよう！' : 'いちばん すくない かずを さがしてみよう！'
-        };
+        return generateThrowinNumberQuestion();
       } else {
         const item = THROWIN_BANK[Math.floor(Math.random() * THROWIN_BANK.length)];
         return {
@@ -4125,7 +4495,7 @@
       currentPractice.wrongCount = 0;
       currentPractice.locked = false;
 
-      const q = generateThrowinQuestion();
+      const q = (currentPractice.deck && currentPractice.deck[currentPractice.qIndex]) || generateThrowinQuestion();
       currentPractice.data = q;
       currentPractice.promptVoice = q.voice;
       currentPractice.hintHTML = `<span>💡 ${q.hint}</span>`;
@@ -4183,7 +4553,7 @@
         Game3D.playThrowin(idx, isCorrect);
       }
 
-      setTimeout(() => {
+      scheduleGameTimer(() => {
         if (isCorrect) {
           btn.classList.add('ring-4', 'ring-yellow-400', 'bg-amber-100');
           const gotStar = awardStarIfFirstTry();
@@ -4195,9 +4565,9 @@
             speak('ロング スローイン！ せいかい！');
           } else {
             showFeedback(gotStar ? (sp.justMaxed ? 'ナイス スローイン！ 🔥まんたん！' : 'ナイス スローイン！ ★+1') : 'ナイス スローイン！', true, 1000);
-            speak(sp.justMaxed ? 'ナイス スローイン！ ゲージ まんたん！' : 'ナイス スローイン！');
+            speak(sp.justMaxed ? 'ナイス スローイン！ テンション まんたん！' : 'ナイス スローイン！');
           }
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             currentPractice.qIndex++;
             if (currentPractice.qIndex < currentPractice.totalQ) {
               loadThrowinQuestion();
@@ -4207,10 +4577,10 @@
           }, 1150);
         } else {
           btn.classList.add('animate-shake');
-          setTimeout(() => btn.classList.remove('animate-shake'), 500);
+          scheduleGameTimer(() => btn.classList.remove('animate-shake'), 500);
           const isOver = handleWrongAttempt('おしい！ よく かんがえて もういちど！', btn);
           if (isOver) return;
-          setTimeout(() => { currentPractice.locked = false; }, 1200);
+          scheduleGameTimer(() => { currentPractice.locked = false; }, 1200);
         }
       }, 560);
     }
@@ -4280,7 +4650,7 @@
       kicker.style.transform = 'translate(-4px, 0px)';
 
       // ステップ2：ボールに追いついた瞬間にキック！
-      setTimeout(() => {
+      scheduleGameTimer(() => {
         kicker.classList.remove('animate-run');
         kicker.style.transition = 'transform 0.16s ease-out';
         kicker.style.transform = 'translate(4px, -6px) rotate(12deg) scale(1.06)';
@@ -4304,14 +4674,14 @@
         courseState.pkShotsLeft--;
         if (isGoal) courseState.pkGoals++;
 
-        setTimeout(() => {
+        scheduleGameTimer(() => {
           document.getElementById('pk-shots-left').textContent = `${courseState.pkShotsLeft} ほん`;
           document.getElementById('pk-goals-count').textContent = `${courseState.pkGoals} てん`;
 
           if (isGoal) {
             ball.classList.remove('ball-trail-active');
             goalFrame.classList.add('animate-net-shake');
-            setTimeout(() => goalFrame.classList.remove('animate-net-shake'), 500);
+            scheduleGameTimer(() => goalFrame.classList.remove('animate-net-shake'), 500);
             msgText.textContent = 'ゴーーール！！';
             msgText.className = 'text-4xl sm:text-6xl font-black text-yellow-300 drop-shadow-[0_4px_0_rgba(0,0,0,0.8)] animate-pop';
             playSFX('correct');
@@ -4332,7 +4702,7 @@
           }
           msgBox.classList.remove('hidden');
 
-          setTimeout(() => {
+          scheduleGameTimer(() => {
             ball.classList.remove('ball-trail-active');
             msgBox.classList.add('hidden');
             if (courseState.pkShotsLeft > 0) {
@@ -4370,7 +4740,7 @@
 
       let newlyUnlocked = null;
       if (!isFree) {
-        // 2周コースクリア時のみ未解放アイテムから1つ解放（最終報酬 u_japan は他を全部集めてから最後に解放）
+        // 2周コースクリア時のみ未解放アイテムから1つ解放（同じカテゴリ連続を避けてランダム選択・最後はサムライブルー）
         const allItems = [
           ...ITEMS.uniform.map(i => ({ ...i, cat: 'uniform' })),
           ...ITEMS.ball.map(i => ({ ...i, cat: 'ball' })),
@@ -4380,15 +4750,23 @@
         const lockedFinal = allItems.filter(i => i.isFinalReward && !saveData.unlocked.includes(i.id));
 
         if (lockedNormal.length > 0) {
-          newlyUnlocked = lockedNormal[0];
+          const availCats = [...new Set(lockedNormal.map(i => i.cat))];
+          const diffCats = availCats.filter(c => c !== saveData.lastUnlockedCat);
+          const pickCats = diffCats.length > 0 ? diffCats : availCats;
+          const chosenCat = pickCats[Math.floor(Math.random() * pickCats.length)];
+          const catPool = lockedNormal.filter(i => i.cat === chosenCat);
+          newlyUnlocked = catPool[Math.floor(Math.random() * catPool.length)];
           saveData.unlocked.push(newlyUnlocked.id);
+          saveData.lastUnlockedCat = newlyUnlocked.cat;
         } else if (lockedFinal.length > 0) {
           newlyUnlocked = lockedFinal[0];
           saveData.unlocked.push(newlyUnlocked.id);
+          saveData.lastUnlockedCat = newlyUnlocked.cat;
         }
       }
 
       persistSave();
+      updateCollectionProgressUI();
 
       const titleEl = document.getElementById('res-title');
       const subLabelEl = document.getElementById('res-sub-label');
@@ -4461,6 +4839,9 @@
       let lastTime = 0;
       let clockTime = 0;
       let mode = 'home';
+      let modeGen = 0;
+      let raycaster = null;
+      let pointerNdc = null;
 
       // カメラ補間用ターゲット（オフライン時のReferenceError防止のためinit内で生成・GCゼロの再利用ベクトル付き）
       let camPosTarget = null;
@@ -5434,7 +5815,7 @@
         });
       }
 
-      /* --- リフティング用3D判定リング --- */
+      /* --- リフティング用3D判定リング（実際のballY判定高さと完全一致） --- */
       function buildLiftingRings() {
         liftingRingsGroup = new THREE.Group();
         const niceRing = new THREE.Mesh(
@@ -5442,14 +5823,14 @@
           new THREE.MeshBasicMaterial({ color: '#4ade80', transparent: true, opacity: 0.45 })
         );
         niceRing.rotation.x = Math.PI / 2;
-        niceRing.position.y = 1.65;
+        niceRing.position.y = 2.23; // ballY=44%（ナイスゾーン上端）
 
         const perfectRing = new THREE.Mesh(
           new THREE.TorusGeometry(0.88, 0.065, 10, 32),
-          new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.75 })
+          new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.78 })
         );
         perfectRing.rotation.x = Math.PI / 2;
-        perfectRing.position.y = 1.15;
+        perfectRing.position.y = 1.25; // ballY=63%（ぴったりゾーン中央）
 
         liftingRingsGroup.add(niceRing, perfectRing);
         liftingRingsGroup.visible = false;
@@ -5552,6 +5933,7 @@
       /* --- モード切替（画面ごとに3D配置を即座にセットアップ） --- */
       function setMode(newMode) {
         if (!ready) return;
+        modeGen++;
         mode = newMode;
         camZoomTimer = 0;
         specialAuraTimer = 0;
@@ -5710,6 +6092,28 @@
         return projectWorldToElement(HEADING_HIT_WORLD.x, HEADING_HIT_WORLD.y, HEADING_HIT_WORLD.z, areaEl);
       }
 
+      function liftingPercentToWorldY(pct) {
+        const norm = Math.max(0, Math.min(1, (80 - pct) / 74));
+        return 0.36 + norm * 3.85;
+      }
+
+      function getLiftingZoneScreenBounds(areaEl) {
+        if (!ready || !areaEl) return null;
+        camera.position.copy(camPosTarget);
+        camera.lookAt(camLookTarget);
+        const niceTopPt = projectWorldToElement(0.32, liftingPercentToWorldY(44), 0.85, areaEl);
+        const niceBotPt = projectWorldToElement(0.32, liftingPercentToWorldY(76), 0.85, areaEl);
+        const perfTopPt = projectWorldToElement(0.32, liftingPercentToWorldY(56), 0.85, areaEl);
+        const perfBotPt = projectWorldToElement(0.32, liftingPercentToWorldY(70), 0.85, areaEl);
+        if (!niceTopPt || !niceBotPt || !perfTopPt || !perfBotPt) return null;
+        return {
+          niceTop: Math.max(8, niceTopPt.y),
+          niceHeight: Math.max(48, niceBotPt.y - niceTopPt.y),
+          perfectTop: Math.max(8, perfTopPt.y),
+          perfectHeight: Math.max(36, perfBotPt.y - perfTopPt.y)
+        };
+      }
+
       /* --- 各アクション演出 API --- */
       function tapHomeJump() {
         if (!ready || mode !== 'home') return;
@@ -5725,6 +6129,7 @@
 
       function playPass(idx, isCorrect) {
         if (!ready) return;
+        const gen = modeGen;
         const tx = PASS_MATE_X[idx];
         const yaw = Math.atan2(tx - hero.root.position.x, -3.2 - hero.root.position.z);
         heroAction = { type: 'kick', t: 0, dur: 0.48, faceYaw: yaw };
@@ -5737,6 +6142,7 @@
           ex: destX, ey: 0.36, ez: destZ,
           arc: 1.35, spinSpeed: 14, trail: true,
           onArrive: () => {
+            if (gen !== modeGen) return;
             if (isCorrect) {
               mateActions[idx] = { type: 'happy', t: 0, dur: 1.0 };
               spawnBurst(tx, 1.4, -3.0, 26);
@@ -5744,7 +6150,7 @@
             } else {
               mateActions[idx] = { type: 'shake', t: 0, dur: 0.5 };
               setTimeout(() => {
-                if (mode === 'pass') {
+                if (gen === modeGen && mode === 'pass') {
                   ballAction = {
                     type: 'fly', t: 0, dur: 0.45,
                     sx: ball.group.position.x, sy: 0.36, sz: ball.group.position.z,
@@ -5760,6 +6166,7 @@
 
       function playDribble(idx, isCorrect) {
         if (!ready) return;
+        const gen = modeGen;
         const cx = DRIBBLE_CONE_X[idx];
         const yaw = Math.atan2(cx - 0, -2.0 - 3.5);
         heroAction = {
@@ -5768,6 +6175,7 @@
           targetX: cx, targetZ: -1.9,
           faceYaw: yaw,
           onArrive: () => {
+            if (gen !== modeGen) return;
             if (isCorrect) {
               // 華麗にコーンの横を抜き去るフェイント！
               const sideX = cx + (idx === 2 ? -1.35 : 1.35);
@@ -5784,7 +6192,7 @@
               coneWobble[idx] = 0.65;
               heroAction = { type: 'bump', t: 0, dur: 0.38, faceYaw: yaw };
               setTimeout(() => {
-                if (mode === 'dribble') {
+                if (gen === modeGen && mode === 'dribble') {
                   heroAction = {
                     type: 'dribbleReturn', t: 0, dur: 0.55,
                     startX: hero.root.position.x, startZ: hero.root.position.z,
@@ -5800,6 +6208,7 @@
 
       function playShoot(idx, isCorrect) {
         if (!ready) return;
+        const gen = modeGen;
         const tgt = SHOOT_TARGET_WORLD[idx];
         const isLeft = idx % 2 === 0;
         const isTop = idx < 2;
@@ -5819,6 +6228,7 @@
           ex: tgt.x, ey: tgt.y, ez: isCorrect ? -5.8 : -4.1,
           arc: isTop ? 0.9 : 0.45, spinSpeed: 18, trail: true,
           onArrive: () => {
+            if (gen !== modeGen) return;
             if (isCorrect) {
               netShakeTimer = 0.65;
               camZoomTimer = 1.0;
@@ -5834,7 +6244,7 @@
                 arc: 1.1, spinSpeed: 24, trail: true
               };
               setTimeout(() => {
-                if (mode === 'shoot') {
+                if (gen === modeGen && mode === 'shoot') {
                   keeperAction = { type: 'idle', t: 0, dur: 0.4, targetX: 0, targetY: 0, tiltZ: 0 };
                   keeper.root.position.set(0, 0, -4.1);
                   keeper.bodyRoot.position.set(0, 0, 0);
@@ -5932,6 +6342,7 @@
       /* --- 新種目6：ねらえ！ スローイン用 3D演出 API --- */
       function playThrowin(idx, isCorrect) {
         if (!ready) return;
+        const gen = modeGen;
         const tx = PASS_MATE_X[idx];
         const yaw = Math.atan2(tx - hero.root.position.x, -3.2 - hero.root.position.z);
         heroAction = { type: 'throwMotion', t: 0, dur: 0.46, faceYaw: yaw };
@@ -5944,6 +6355,7 @@
           ex: destX, ey: 0.36, ez: destZ,
           arc: 1.95, spinSpeed: 12, trail: true,
           onArrive: () => {
+            if (gen !== modeGen) return;
             if (isCorrect) {
               mateActions[idx] = { type: 'happy', t: 0, dur: 1.0 };
               spawnBurst(tx, 1.4, -3.0, 26);
@@ -5951,7 +6363,7 @@
             } else {
               mateActions[idx] = { type: 'shake', t: 0, dur: 0.5 };
               setTimeout(() => {
-                if (mode === 'throwin') {
+                if (gen === modeGen && mode === 'throwin') {
                   ballAction.type = 'idle';
                   ball.group.position.set(0, 2.48, 3.4);
                   hero.root.rotation.y = Math.PI;
@@ -5975,6 +6387,7 @@
             pass:    { r1: '#38bdf8', r2: '#f472b6', halo: '#fde047' },
             dribble: { r1: '#fde047', r2: '#22d3ee', halo: '#38bdf8' },
             shoot:   { r1: '#fde047', r2: '#ef4444', halo: '#f97316' },
+            lifting: { r1: '#fde047', r2: '#a855f7', halo: '#38bdf8' },
             heading: { r1: '#fef08a', r2: '#f97316', halo: '#ef4444' },
             throwin: { r1: '#34d399', r2: '#38bdf8', halo: '#fde047' }
           };
@@ -6106,8 +6519,8 @@
             ball.specialRing2.rotation.z += dt * 8.5;
             ball.specialRing2.scale.setScalar(1.0 + Math.cos(clockTime * 18) * 0.14);
 
-            // レインボーパス時はリングの色相が虹色にキラキラ変化！
-            if (specialAuraKind === 'pass') {
+            // レインボーパス・スーパーリフティング時はリングの色相が虹色にキラキラ変化！
+            if (specialAuraKind === 'pass' || specialAuraKind === 'lifting') {
               ball.specialRing1.material.color.setHSL((clockTime * 1.6) % 1, 0.95, 0.6);
               ball.specialRing2.material.color.setHSL(((clockTime * 1.6) + 0.5) % 1, 0.95, 0.6);
             }
@@ -6446,6 +6859,9 @@
         if (mode === 'heading' && typeof syncHeadingRing3D === 'function') {
           syncHeadingRing3D();
         }
+        if (mode === 'lifting' && typeof syncLiftingZones3D === 'function') {
+          syncLiftingZones3D();
+        }
       }
 
       /* --- 初期化 --- */
@@ -6485,6 +6901,8 @@
         camLookTarget = new THREE.Vector3(0, 1.05, 0);
         camLookCurrent = new THREE.Vector3(0, 1.05, 0);
         desiredCamPos = new THREE.Vector3(0, 2.35, 6.8);
+        raycaster = new THREE.Raycaster();
+        pointerNdc = new THREE.Vector2();
 
         // トゥーン調の明るく自然な3点ライティング（肌と白ボールが緑被りせず綺麗に発色）
         scene.add(new THREE.HemisphereLight(0xffffff, 0xfff0dd, 0.86));
@@ -6559,16 +6977,16 @@
         resetPK,
         getShootTargetScreenPositions,
         getHeadingTargetScreenPosition,
+        getLiftingZoneScreenBounds,
         spawnBurst,
-        /* 3D空間の味方キャラまたはコーンの直接タップ判定（レイキャスト） */
+        /* 3D空間の味方キャラまたはコーンの直接タップ判定（再利用レイキャスターでGCゼロ） */
         pickChoice(clientX, clientY, targetMode) {
-          if (!ready || !camera) return -1;
-          const raycaster = new THREE.Raycaster();
-          const ndc = new THREE.Vector2(
+          if (!ready || !camera || !raycaster || !pointerNdc) return -1;
+          pointerNdc.set(
             (clientX / window.innerWidth) * 2 - 1,
             -(clientY / window.innerHeight) * 2 + 1
           );
-          raycaster.setFromCamera(ndc, camera);
+          raycaster.setFromCamera(pointerNdc, camera);
           const groupList = (targetMode === 'pass' || targetMode === 'throwin') ? teammates.map(m => m.root) : targetMode === 'dribble' ? cones : [];
           for (let i = 0; i < groupList.length; i++) {
             const hits = raycaster.intersectObject(groupList[i], true);
