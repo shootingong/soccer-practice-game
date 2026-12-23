@@ -19,6 +19,9 @@
       font-family: 'M PLUS Rounded 1c', sans-serif;
       margin: 0;
       padding: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       background-color: #15803d;
     }
@@ -84,6 +87,17 @@
     }
     .animate-float {
       animation: floatSlow 2.4s ease-in-out infinite;
+    }
+
+    /* ゴールキーパーの待機中ゆらゆらアニメーション */
+    @keyframes keeperIdle {
+      0%, 100% { transform: translateX(-10px) translateY(0) rotate(-3deg); }
+      25% { transform: translateX(0) translateY(-4px) rotate(0deg); }
+      50% { transform: translateX(10px) translateY(0) rotate(3deg); }
+      75% { transform: translateX(0) translateY(-4px) rotate(0deg); }
+    }
+    .animate-keeper-idle {
+      animation: keeperIdle 1.6s ease-in-out infinite;
     }
 
     /* キック時の踏み込み＆振り抜きアニメーション */
@@ -218,57 +232,71 @@
       background: rgba(255, 255, 255, 0.6);
       border-radius: 999px;
     }
+
+    /* Fire HD 8 縦向き（ポートレート）向けの微調整 */
+    @media (orientation: portrait) {
+      .portrait-compact-card {
+        flex-direction: row !important;
+        padding: 0.75rem 1rem !important;
+        gap: 0.75rem !important;
+      }
+    }
   </style>
 </head>
-<body class="w-screen h-screen overflow-hidden pitch-bg text-slate-800 flex flex-col">
+<body class="w-screen h-[100dvh] overflow-hidden pitch-bg text-slate-800 flex flex-col">
 
   <!-- ==================== 共通ヘッダー ==================== -->
-  <header id="app-header" class="w-full px-3 py-2 bg-emerald-800/90 text-white flex items-center justify-between shadow-md z-30 shrink-0">
-    <div class="flex items-center gap-2">
-      <button id="btn-back-home" onclick="confirmReturnHome()" class="hidden game-btn bg-white text-emerald-800 font-black px-3 py-1.5 rounded-xl text-sm sm:text-base flex items-center gap-1">
+  <header id="app-header" class="w-full px-2.5 sm:px-3 py-2 bg-emerald-800/90 text-white flex items-center justify-between gap-1.5 shadow-md z-30 shrink-0">
+    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+      <button id="btn-back-home" onclick="confirmReturnHome()" class="hidden game-btn bg-white text-emerald-800 font-black px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 shrink-0">
         🏠 ホーム
       </button>
-      <div id="header-title" class="font-black text-base sm:text-xl tracking-wide drop-shadow">
+      <div id="header-title" class="font-black text-sm sm:text-lg tracking-wide drop-shadow truncate">
         ⚽ めざせ！サッカーせんしゅ
       </div>
     </div>
 
     <!-- 進行バー（コースプレイ中のみ表示） -->
-    <div id="progress-container" class="hidden flex-1 max-w-md mx-2 sm:mx-4 flex flex-col items-center">
-      <div class="flex items-center justify-between w-full text-xs sm:text-sm font-bold mb-0.5">
-        <span id="progress-half-label" class="bg-yellow-400 text-emerald-950 px-2 py-0.5 rounded-full">ぜんはん</span>
-        <span id="progress-step-label">1 / 4</span>
-        <span id="progress-lives-label" class="tracking-widest text-sm sm:text-base">❤️❤️❤️</span>
-        <span id="progress-stars-label" class="text-yellow-300">★ 0</span>
+    <div id="progress-container" class="hidden flex-1 max-w-md mx-1 sm:mx-3 flex flex-col items-center min-w-0">
+      <div class="flex items-center justify-between w-full text-[11px] sm:text-sm font-bold mb-0.5 gap-1">
+        <span id="progress-half-label" class="bg-yellow-400 text-emerald-950 px-1.5 py-0.5 rounded-full shrink-0">ぜんはん</span>
+        <span id="progress-step-label" class="shrink-0">1 / 4</span>
+        <span id="progress-lives-label" class="tracking-tight text-[11px] sm:text-sm shrink-0">❤️❤️❤️❤️❤️</span>
+        <span id="progress-stars-label" class="text-yellow-300 shrink-0">★ 0</span>
       </div>
-      <div class="w-full h-3 bg-emerald-950/60 rounded-full overflow-hidden border border-emerald-400/50">
+      <div class="w-full h-2.5 bg-emerald-950/60 rounded-full overflow-hidden border border-emerald-400/50">
         <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-yellow-300 to-amber-400 transition-all duration-500" style="width: 12.5%;"></div>
       </div>
     </div>
 
-    <!-- 右上：音量ON/OFFボタン -->
-    <button id="btn-sound-toggle" onclick="toggleSound()" class="game-btn bg-amber-400 text-amber-950 font-black px-3 py-1.5 rounded-xl text-sm sm:text-base flex items-center gap-1 shrink-0">
-      <span id="sound-icon">🔊</span>
-      <span class="hidden sm:inline" id="sound-label">おと ON</span>
-    </button>
+    <!-- 右上：音量ON/OFFボタン & 小さめの全画面ボタン -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-sound-toggle" onclick="toggleSound()" class="game-btn bg-amber-400 text-amber-950 font-black px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1">
+        <span id="sound-icon">🔊</span>
+        <span class="hidden sm:inline" id="sound-label">おと ON</span>
+      </button>
+      <button id="btn-fullscreen-toggle" onclick="toggleFullscreen()" class="game-btn bg-emerald-700 hover:bg-emerald-600 text-emerald-100 border border-emerald-400/60 font-bold px-2 py-1.5 rounded-lg text-xs flex items-center justify-center" title="ぜんがめん ひょうじ">
+        <span id="fs-icon">⛶</span>
+      </button>
+    </div>
   </header>
 
   <!-- ==================== メインコンテンツ領域 ==================== -->
   <main id="app-main" class="flex-1 w-full relative overflow-hidden flex flex-col">
 
     <!-- 1. ホーム画面 -->
-    <section id="screen-home" class="w-full h-full flex flex-col items-center justify-between p-3 sm:p-5 overflow-hidden">
+    <section id="screen-home" class="w-full h-full flex flex-col items-center justify-between p-4 sm:p-6 overflow-hidden">
       <!-- ステータスバー -->
-      <div class="w-full max-w-3xl flex justify-center gap-3 sm:gap-6">
-        <div class="bg-white/95 px-4 py-2 rounded-2xl shadow-md border-2 border-yellow-400 flex items-center gap-2">
-          <span class="text-2xl">⭐</span>
+      <div class="w-full max-w-xl flex justify-center gap-3 sm:gap-5 pt-1">
+        <div class="flex-1 bg-white/95 px-3 py-2.5 rounded-2xl shadow-md border-2 border-yellow-400 flex items-center justify-center gap-2">
+          <span class="text-2xl sm:text-3xl">⭐</span>
           <div>
             <div class="text-xs font-bold text-slate-500">あつめた スター</div>
             <div id="home-stars" class="text-xl sm:text-2xl font-black text-amber-600 leading-none">0</div>
           </div>
         </div>
-        <div class="bg-white/95 px-4 py-2 rounded-2xl shadow-md border-2 border-sky-400 flex items-center gap-2">
-          <span class="text-2xl">🏆</span>
+        <div class="flex-1 bg-white/95 px-3 py-2.5 rounded-2xl shadow-md border-2 border-sky-400 flex items-center justify-center gap-2">
+          <span class="text-2xl sm:text-3xl">🏆</span>
           <div>
             <div class="text-xs font-bold text-slate-500">クリア かいすう</div>
             <div id="home-clears" class="text-xl sm:text-2xl font-black text-sky-600 leading-none">0かい</div>
@@ -277,28 +305,28 @@
       </div>
 
       <!-- 中央：タイトル＆キャラクター -->
-      <div class="flex-1 flex flex-col items-center justify-center my-1 min-h-0">
-        <h1 class="text-2xl sm:text-4xl font-black text-white drop-shadow-[0_4px_0_rgba(6,78,59,0.9)] text-center mb-2">
+      <div class="flex-1 flex flex-col items-center justify-center my-2 min-h-0">
+        <h1 class="text-3xl sm:text-4xl font-black text-white drop-shadow-[0_4px_0_rgba(6,78,59,0.9)] text-center mb-4">
           きょうの れんしゅう！
         </h1>
-        <div class="relative flex items-end justify-center bg-white/25 backdrop-blur-sm rounded-3xl px-8 py-3 border-4 border-white/60 shadow-xl">
-          <div id="home-player-svg" class="w-28 h-32 sm:w-36 sm:h-40 animate-float"></div>
-          <div id="home-ball-svg" class="w-12 h-12 sm:w-16 sm:h-16 -ml-2 mb-1"></div>
+        <div class="relative flex items-end justify-center bg-white/25 backdrop-blur-sm rounded-3xl px-10 py-5 border-4 border-white/60 shadow-xl">
+          <div id="home-player-svg" class="w-36 h-40 sm:w-44 sm:h-48 animate-float"></div>
+          <div id="home-ball-svg" class="w-14 h-14 sm:w-18 sm:h-18 -ml-2 mb-1"></div>
         </div>
       </div>
 
       <!-- 下部：メインボタン＆サブボタン -->
-      <div class="w-full max-w-2xl flex flex-col gap-3 shrink-0 pb-1">
-        <button onclick="startCourse()" class="game-btn w-full bg-gradient-to-b from-amber-400 to-orange-500 text-white font-black py-4 sm:py-5 px-6 rounded-3xl border-4 border-white text-xl sm:text-3xl shadow-xl flex flex-col items-center justify-center">
+      <div class="w-full max-w-xl flex flex-col gap-3.5 shrink-0 pb-2">
+        <button onclick="startCourse()" class="game-btn w-full bg-gradient-to-b from-amber-400 to-orange-500 text-white font-black py-5 px-6 rounded-3xl border-4 border-white text-2xl sm:text-3xl shadow-xl flex flex-col items-center justify-center">
           <span>⚽ れんしゅう スタート！</span>
-          <span class="text-xs sm:text-base font-bold text-amber-100 mt-0.5">（ぜんはん・こうはん 2しゅうコース）</span>
+          <span class="text-sm sm:text-base font-bold text-amber-100 mt-1">（ぜんはん・こうはん 2しゅうコース）</span>
         </button>
 
-        <div class="grid grid-cols-2 gap-3">
-          <button onclick="openScreen('customize')" class="game-btn bg-gradient-to-b from-sky-400 to-blue-500 text-white font-black py-3 sm:py-4 px-3 rounded-2xl border-3 border-white text-base sm:text-xl flex items-center justify-center gap-2">
+        <div class="grid grid-cols-2 gap-3.5">
+          <button onclick="openScreen('customize')" class="game-btn bg-gradient-to-b from-sky-400 to-blue-500 text-white font-black py-4 px-3 rounded-2xl border-3 border-white text-lg sm:text-xl flex items-center justify-center gap-2">
             👕 きせかえ
           </button>
-          <button onclick="openScreen('dictionary')" class="game-btn bg-gradient-to-b from-pink-400 to-rose-500 text-white font-black py-3 sm:py-4 px-3 rounded-2xl border-3 border-white text-base sm:text-xl flex items-center justify-center gap-2">
+          <button onclick="openScreen('dictionary')" class="game-btn bg-gradient-to-b from-pink-400 to-rose-500 text-white font-black py-4 px-3 rounded-2xl border-3 border-white text-lg sm:text-xl flex items-center justify-center gap-2">
             📖 ようご ずかん
           </button>
         </div>
@@ -306,27 +334,27 @@
     </section>
 
     <!-- 2. 練習プレイ画面（4種目共通コンテナ） -->
-    <section id="screen-practice" class="hidden w-full h-full flex flex-col p-2 sm:p-4 overflow-hidden relative">
+    <section id="screen-practice" class="hidden w-full h-full flex flex-col p-2.5 sm:p-4 overflow-hidden relative">
       <!-- お題エリア -->
-      <div class="w-full max-w-4xl mx-auto bg-white/95 rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 shadow-lg border-4 border-emerald-500 flex items-center justify-between gap-2 shrink-0">
+      <div class="w-full max-w-3xl mx-auto bg-white/95 rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 shadow-lg border-4 border-emerald-500 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
           <button id="btn-repeat-voice" onclick="repeatCurrentPrompt()" class="game-btn bg-sky-500 text-white font-black p-2.5 sm:p-3 rounded-2xl text-xl sm:text-2xl shrink-0" title="もういちど きく">
             🔊
           </button>
           <div class="min-w-0 flex-1">
             <div id="practice-subtitle" class="text-xs sm:text-sm font-bold text-emerald-700">れんしゅう 1：トラップ＆パス</div>
-            <div id="practice-prompt" class="text-lg sm:text-2xl md:text-3xl font-black text-slate-800 leading-tight truncate">
+            <div id="practice-prompt" class="text-base sm:text-2xl font-black text-slate-800 leading-snug break-words">
               お題がここに出ます
             </div>
           </div>
         </div>
 
         <!-- ヒントボタン & 問題番号 -->
-        <div class="flex items-center gap-2 shrink-0">
-          <div id="practice-q-counter" class="bg-emerald-100 text-emerald-800 font-black px-2.5 py-1 rounded-xl text-sm sm:text-base">
+        <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 sm:gap-2 shrink-0">
+          <div id="practice-q-counter" class="bg-emerald-100 text-emerald-800 font-black px-2.5 py-0.5 sm:py-1 rounded-xl text-xs sm:text-base">
             1/5
           </div>
-          <button id="btn-hint" onclick="showHint()" class="game-btn bg-yellow-400 text-amber-950 font-black px-3 py-2 rounded-2xl text-sm sm:text-base flex items-center gap-1">
+          <button id="btn-hint" onclick="showHint()" class="game-btn bg-yellow-400 text-amber-950 font-black px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl text-xs sm:text-base flex items-center gap-1">
             💡 ヒント
           </button>
         </div>
@@ -416,10 +444,10 @@
           </button>
         </div>
 
-        <!-- 蹴る人と足元ボール -->
-        <div class="flex items-end justify-center mt-2 gap-1">
-          <div id="pk-kicker" class="w-16 h-20 sm:w-20 sm:h-24 transition-transform"></div>
-          <div id="pk-ball" class="w-12 h-12 sm:w-16 sm:h-16 mb-1 transition-transform duration-500 ease-out z-30"></div>
+        <!-- 蹴る人と足元ボール（助走スペース付き） -->
+        <div class="relative flex items-end justify-center mt-2 h-24 sm:h-28 w-full max-w-md">
+          <div id="pk-kicker" class="w-16 h-20 sm:w-20 sm:h-24 transition-transform duration-300 ease-in-out" style="transform: translate(-52px, 18px);"></div>
+          <div id="pk-ball" class="w-12 h-12 sm:w-16 sm:h-16 mb-2 transition-transform duration-500 ease-out z-30"></div>
         </div>
       </div>
     </section>
@@ -460,26 +488,28 @@
     </section>
 
     <!-- 6. きせかえ画面 -->
-    <section id="screen-customize" class="hidden w-full h-full flex flex-col p-3 sm:p-5 overflow-hidden">
-      <div class="w-full max-w-5xl mx-auto flex-1 flex flex-col sm:flex-row gap-3 min-h-0">
-        <!-- 左：現在のスタイルプレビュー -->
-        <div class="sm:w-2/5 bg-white/95 rounded-3xl p-4 border-4 border-sky-400 shadow-lg flex flex-col items-center justify-center gap-2 shrink-0">
-          <div class="text-lg sm:text-xl font-black text-sky-600">👕 じぶんの スタイル</div>
-          <div class="flex items-end justify-center bg-emerald-100/80 rounded-3xl px-8 py-4 border-3 border-emerald-300">
-            <div id="cust-player-svg" class="w-28 h-32 sm:w-36 sm:h-40"></div>
-            <div id="cust-ball-svg" class="w-12 h-12 sm:w-16 sm:h-16 -ml-2 mb-1"></div>
+    <section id="screen-customize" class="hidden w-full h-full flex flex-col p-3 sm:p-4 overflow-hidden">
+      <div class="w-full max-w-3xl mx-auto flex-1 flex flex-col gap-3 min-h-0">
+        <!-- 上：現在のスタイルプレビュー（縦向きで見やすい横並びカード） -->
+        <div class="bg-white/95 rounded-3xl p-3 sm:p-4 border-4 border-sky-400 shadow-lg flex flex-row items-center justify-center gap-4 shrink-0">
+          <div class="flex items-end justify-center bg-emerald-100/80 rounded-2xl px-5 py-2.5 border-3 border-emerald-300 shrink-0">
+            <div id="cust-player-svg" class="w-24 h-28 sm:w-28 sm:h-32"></div>
+            <div id="cust-ball-svg" class="w-10 h-10 sm:w-12 sm:h-12 -ml-2 mb-1"></div>
           </div>
-          <p class="text-xs sm:text-sm font-bold text-slate-500 text-center">
-            れんしゅうを クリアすると あたらしい アイテムが ふえるよ！
-          </p>
+          <div class="flex flex-col items-start gap-1">
+            <div class="text-lg sm:text-2xl font-black text-sky-600">👕 じぶんの スタイル</div>
+            <p class="text-xs sm:text-sm font-bold text-slate-500 leading-relaxed">
+              れんしゅうを クリアすると<br>あたらしい アイテムが ふえるよ！
+            </p>
+          </div>
         </div>
 
-        <!-- 右：カテゴリタブ＆アイテム一覧 -->
+        <!-- 下：カテゴリタブ＆アイテム一覧 -->
         <div class="flex-1 bg-white/95 rounded-3xl p-3 border-4 border-sky-400 shadow-lg flex flex-col min-h-0">
           <div class="grid grid-cols-3 gap-2 mb-3 shrink-0">
-            <button id="tab-uniform" onclick="setCustTab('uniform')" class="game-btn py-2.5 rounded-2xl font-black text-sm sm:text-lg bg-sky-500 text-white">👕 ユニフォーム</button>
-            <button id="tab-ball" onclick="setCustTab('ball')" class="game-btn py-2.5 rounded-2xl font-black text-sm sm:text-lg bg-slate-200 text-slate-700">⚽ ボール</button>
-            <button id="tab-spike" onclick="setCustTab('spike')" class="game-btn py-2.5 rounded-2xl font-black text-sm sm:text-lg bg-slate-200 text-slate-700">👟 スパイク</button>
+            <button id="tab-uniform" onclick="setCustTab('uniform')" class="game-btn py-2.5 rounded-2xl font-black text-sm sm:text-base bg-sky-500 text-white">👕 ユニフォーム</button>
+            <button id="tab-ball" onclick="setCustTab('ball')" class="game-btn py-2.5 rounded-2xl font-black text-sm sm:text-base bg-slate-200 text-slate-700">⚽ ボール</button>
+            <button id="tab-spike" onclick="setCustTab('spike')" class="game-btn py-2.5 rounded-2xl font-black text-sm sm:text-base bg-slate-200 text-slate-700">👟 スパイク</button>
           </div>
           <div id="cust-grid" class="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5 overflow-y-auto custom-scroll p-1">
             <!-- JSでアイテム生成 -->
@@ -489,32 +519,34 @@
     </section>
 
     <!-- 7. サッカーようご ずかん画面（最初から全件閲覧可能） -->
-    <section id="screen-dictionary" class="hidden w-full h-full flex flex-col p-3 sm:p-5 overflow-hidden">
-      <div class="w-full max-w-5xl mx-auto flex-1 flex flex-col sm:flex-row gap-3 min-h-0">
-        <!-- 左：用語リスト（20語） -->
-        <div class="flex-1 bg-white/95 rounded-3xl p-3 border-4 border-pink-400 shadow-lg flex flex-col min-h-0">
-          <div class="text-base sm:text-lg font-black text-pink-600 mb-2 flex items-center justify-between shrink-0">
-            <span>📖 サッカーようご ずかん（ぜんぶで 20こ）</span>
-            <span class="text-xs bg-pink-100 text-pink-700 px-2 py-1 rounded-full">タップで よみあげ！</span>
+    <section id="screen-dictionary" class="hidden w-full h-full flex flex-col p-3 sm:p-4 overflow-hidden">
+      <div class="w-full max-w-3xl mx-auto flex-1 flex flex-col gap-3 min-h-0">
+        <!-- 上：詳細カード（縦向きで見やすい横並び構成） -->
+        <div class="bg-white/95 rounded-3xl p-3.5 sm:p-4 border-4 border-pink-400 shadow-lg flex flex-col gap-2 shrink-0">
+          <div class="flex items-center gap-3">
+            <div id="dict-detail-svg" class="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center shrink-0 bg-pink-50 rounded-2xl p-1"></div>
+            <div class="flex-1 min-w-0">
+              <div id="dict-detail-hira" class="text-sm sm:text-base font-bold text-pink-500">ぱす</div>
+              <div id="dict-detail-kata" class="text-2xl sm:text-3xl font-black text-slate-800 leading-tight">パス</div>
+              <p id="dict-detail-desc" class="text-xs sm:text-sm font-bold text-slate-700 mt-1 leading-relaxed">
+                みかたの せんしゅに ボールを わたす ことだよ！
+              </p>
+            </div>
           </div>
-          <div id="dict-list" class="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-2 overflow-y-auto custom-scroll p-1">
-            <!-- JSで20語生成 -->
-          </div>
-        </div>
-
-        <!-- 右：詳細カード -->
-        <div class="sm:w-2/5 bg-white/95 rounded-3xl p-4 border-4 border-pink-400 shadow-lg flex flex-col items-center justify-between shrink-0">
-          <div class="w-full text-center">
-            <div id="dict-detail-hira" class="text-base sm:text-lg font-bold text-pink-500">ぱす</div>
-            <div id="dict-detail-kata" class="text-3xl sm:text-4xl font-black text-slate-800 my-1">パス</div>
-          </div>
-          <div id="dict-detail-svg" class="w-28 h-28 sm:w-36 sm:h-36 flex items-center justify-center my-1"></div>
-          <p id="dict-detail-desc" class="text-sm sm:text-base font-bold text-slate-700 bg-pink-50 p-3 rounded-2xl w-full text-center leading-relaxed">
-            みかたの せんしゅに ボールを わたす ことだよ！
-          </p>
-          <button onclick="speakCurrentDict()" class="game-btn w-full mt-2 bg-pink-500 text-white font-black py-3 rounded-2xl text-lg flex items-center justify-center gap-2">
+          <button onclick="speakCurrentDict()" class="game-btn w-full bg-pink-500 text-white font-black py-2.5 rounded-2xl text-base sm:text-lg flex items-center justify-center gap-2">
             🔊 こえで きく
           </button>
+        </div>
+
+        <!-- 下：用語リスト（20語） -->
+        <div class="flex-1 bg-white/95 rounded-3xl p-3 border-4 border-pink-400 shadow-lg flex flex-col min-h-0">
+          <div class="text-sm sm:text-base font-black text-pink-600 mb-2 flex items-center justify-between shrink-0">
+            <span>📖 サッカーようご ずかん（20こ）</span>
+            <span class="text-xs bg-pink-100 text-pink-700 px-2 py-0.5 rounded-full">タップで よみあげ！</span>
+          </div>
+          <div id="dict-list" class="flex-1 grid grid-cols-3 gap-2 overflow-y-auto custom-scroll p-1">
+            <!-- JSで20語生成 -->
+          </div>
         </div>
       </div>
     </section>
@@ -655,11 +687,59 @@
       }
     }
 
+    /* 全画面表示（フルスクリーン）の切り替え */
+    function toggleFullscreen() {
+      try {
+        const doc = document;
+        const docEl = document.documentElement;
+        const isFS = !!(doc.fullscreenElement || doc.webkitFullscreenElement);
+        if (!isFS) {
+          if (docEl.requestFullscreen) {
+            docEl.requestFullscreen().catch(() => {});
+          } else if (docEl.webkitRequestFullscreen) {
+            docEl.webkitRequestFullscreen();
+          }
+        } else {
+          if (doc.exitFullscreen) {
+            doc.exitFullscreen().catch(() => {});
+          } else if (doc.webkitExitFullscreen) {
+            doc.webkitExitFullscreen();
+          }
+        }
+      } catch (e) {
+        console.warn('Fullscreen toggle failed', e);
+      }
+    }
+
+    function updateFullscreenButton() {
+      const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      const iconEl = document.getElementById('fs-icon');
+      const btnEl = document.getElementById('btn-fullscreen-toggle');
+      if (iconEl) iconEl.textContent = isFS ? '✕' : '⛶';
+      if (btnEl) btnEl.title = isFS ? 'ぜんがめんを もどす' : 'ぜんがめん ひょうじ';
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+
+    /* Web Speech API で読み間違いやすい単語の発音補正マップ（表示は変えず読み上げだけ補正） */
+    const SPEECH_FIXES = [
+      [/スローイン/g, 'スロー、いん']
+    ];
+
+    function normalizeSpeechText(text) {
+      let fixed = String(text);
+      for (const [pattern, replacement] of SPEECH_FIXES) {
+        fixed = fixed.replace(pattern, replacement);
+      }
+      return fixed;
+    }
+
     function speak(text, rate = 0.95) {
       if (!soundEnabled || !('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
-        const uttr = new SpeechSynthesisUtterance(text);
+        const uttr = new SpeechSynthesisUtterance(normalizeSpeechText(text));
         uttr.lang = 'ja-JP';
         uttr.rate = rate;
         uttr.pitch = 1.1;
@@ -1082,7 +1162,7 @@
        5. コース進行管理（ぜんはん 4種目 → ハーフタイム → こうはん 4種目 → PK）
        ========================================================================= */
     const PRACTICE_ORDER = ['pass', 'dribble', 'shoot', 'lifting'];
-    const MAX_LIVES = 3;
+    const MAX_LIVES = 5;
     let courseState = {
       half: 1,         // 1: ぜんはん, 2: こうはん
       stepIndex: 0,    // 0..3
@@ -1747,11 +1827,13 @@
 
             <!-- キーパー（中央配置・シュート時にダイブ） -->
             <div id="shoot-keeper" class="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-20 h-24 sm:w-28 sm:h-32 transition-all duration-500 ease-out z-10">
-              ${renderKeeperSVG()}
+              <div id="shoot-keeper-inner" class="w-full h-full animate-keeper-idle">
+                ${renderKeeperSVG()}
+              </div>
             </div>
 
             <!-- 四隅の的（2x2配置） -->
-            <div class="relative z-20 w-full h-full grid grid-cols-2 grid-rows-2 gap-x-16 sm:gap-x-36 gap-y-2 items-center justify-items-center">
+            <div class="relative z-20 w-full h-full grid grid-cols-2 grid-rows-2 gap-x-10 sm:gap-x-28 gap-y-2 items-center justify-items-center">
               ${q.choices.map((val, idx) => `
                 <button id="shoot-target-${idx}" onclick="onSelectShoot(${idx})"
                   class="game-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 border-4 border-white shadow-xl flex items-center justify-center relative">
@@ -1802,6 +1884,7 @@
       const targetBtn = document.getElementById('shoot-target-' + idx);
       const kicker = document.getElementById('shoot-kicker');
       const keeper = document.getElementById('shoot-keeper');
+      const keeperInner = document.getElementById('shoot-keeper-inner');
       const ball = document.getElementById('shoot-ball');
       const ballInner = document.getElementById('shoot-ball-inner');
 
@@ -1823,7 +1906,8 @@
       ball.style.top = `${tc.y}px`;
       ball.style.transform = 'translate(-50%, -50%) scale(0.68)';
 
-      // キーパーの動き（正解なら逆へ、不正解ならボールをセーブ！）
+      // キーパーのゆらゆらを止めてダイブ！
+      if (keeperInner) keeperInner.classList.remove('animate-keeper-idle');
       if (isCorrect) {
         keeper.style.transform = isLeft ? 'translate(55%, -10%) rotate(25deg)' : 'translate(-155%, -10%) rotate(-25deg)';
       } else {
@@ -1853,16 +1937,29 @@
         } else {
           targetBtn.classList.add('animate-shake');
           setTimeout(() => targetBtn.classList.remove('animate-shake'), 500);
-          const isOver = handleWrongAttempt('キーパーに とめられた！ もういちど けいさんしてみよう！', targetBtn);
+
+          // キーパーがボールを勢いよく外側へ弾き返す演出
+          const fieldRect = field.getBoundingClientRect();
+          const deflectX = isLeft ? -40 : fieldRect.width + 40;
+          const deflectY = Math.max(10, tc.y - 70);
+          ballInner.classList.add('animate-spin-ball');
+          ball.style.transition = 'left 0.48s cubic-bezier(0.2, 0.8, 0.3, 1), top 0.48s cubic-bezier(0.2, 0.8, 0.3, 1), transform 0.48s ease-out';
+          ball.style.left = `${deflectX}px`;
+          ball.style.top = `${deflectY}px`;
+          ball.style.transform = `translate(-50%, -50%) scale(0.85) rotate(${isLeft ? -360 : 360}deg)`;
+
+          const isOver = handleWrongAttempt('キーパーに はじかれた！ もういちど けいさんしてみよう！', targetBtn);
           if (isOver) return;
 
           setTimeout(() => {
+            ballInner.classList.remove('animate-spin-ball');
             keeper.style.transform = 'translate(-50%, 0) rotate(0deg)';
-            positionShootBallAtKicker(true);
-          }, 450);
+            if (keeperInner) keeperInner.classList.add('animate-keeper-idle');
+            positionShootBallAtKicker(false);
+          }, 700);
           setTimeout(() => {
             currentPractice.locked = false;
-          }, 1200);
+          }, 1250);
         }
       }, 460);
     }
@@ -1877,6 +1974,7 @@
       active: false,
       started: false,
       fallingOut: false,
+      cleared: false,
       count: 0,
       target: 10,
       ballY: 66,
@@ -1892,6 +1990,7 @@
       liftingState.active = false;
       liftingState.started = false;
       liftingState.fallingOut = false;
+      liftingState.cleared = false;
       if (liftingState.rafId) {
         cancelAnimationFrame(liftingState.rafId);
         liftingState.rafId = null;
@@ -1913,6 +2012,7 @@
         active: false,
         started: false,
         fallingOut: false,
+        cleared: false,
         count: 0,
         target: 10,
         ballY: 66,
@@ -2066,7 +2166,13 @@
         liftingState.vy = Math.abs(liftingState.vy) * 0.3;
       }
 
-      if (liftingState.fallingOut) {
+      if (liftingState.cleared) {
+        // 10回目クリア後の余韻：ボールが気持ちよく上昇し、画面下部では跳ね返らない
+        if (liftingState.ballY >= 80) {
+          liftingState.ballY = 80;
+          liftingState.vy = 0;
+        }
+      } else if (liftingState.fallingOut) {
         // 失敗時のボール落下演出：地面に着いたらリトライ画面へ
         if (liftingState.ballY >= 80) {
           liftingState.ballY = 80;
@@ -2100,23 +2206,36 @@
     }
 
     function tapLifting() {
-      if (!liftingState.active || !liftingState.started || liftingState.fallingOut) return;
-
-      const ballEl = document.getElementById('lift-ball');
-      const ballInner = document.getElementById('lift-ball-inner');
-      const playerEl = document.getElementById('lift-player');
-
-      // 判定ゾーン（44%〜78%）より上にボールがあるのにタップした場合 → 早押し失敗
+      if (!liftingState.active || !liftingState.started || liftingState.fallingOut || liftingState.cleared) return;
       if (liftingState.ballY < 44) {
         triggerLiftingFail('❌ はやいよ！', 'はやかった！ もういちど！', 'ちょっと はやかったよ！ もういちど はじめるを おしてね！');
         return;
       }
 
-      // キックモーション
-      if (playerEl) {
-        playerEl.classList.remove('animate-kick');
-        void playerEl.offsetWidth;
-        playerEl.classList.add('animate-kick');
+      const playerEl = document.getElementById('lift-player');
+      const ballEl = document.getElementById('lift-ball');
+      const ballInner = document.getElementById('lift-ball-inner');
+      const liftArea = document.getElementById('lift-area');
+
+      // ボールの現在位置に合わせて人がジャンプしてしっかり当てにいく動き
+      if (playerEl && ballEl && liftArea) {
+        const areaRect = liftArea.getBoundingClientRect();
+        const ballRect = ballEl.getBoundingClientRect();
+        const playerRect = playerEl.getBoundingClientRect();
+        // ボールの下端とプレイヤーの足元・膝あたりの差分からジャンプ量を計算
+        const ballTargetY = ballRect.bottom;
+        const playerKickPointY = playerRect.top + playerRect.height * 0.72;
+        const jumpPx = Math.max(8, Math.min(areaRect.height * 0.34, playerKickPointY - ballTargetY + 12));
+        const tiltDeg = (liftingState.count % 2 === 0) ? 14 : -14;
+
+        playerEl.style.transition = 'transform 0.13s cubic-bezier(0.22, 1, 0.36, 1)';
+        playerEl.style.transform = `translate(-50%, ${-jumpPx}px) rotate(${tiltDeg}deg) scale(1.08)`;
+        setTimeout(() => {
+          if (playerEl) {
+            playerEl.style.transition = 'transform 0.24s ease-out';
+            playerEl.style.transform = 'translate(-50%, 0px) rotate(0deg) scale(1)';
+          }
+        }, 150);
       }
 
       // 2段階判定：ぴったりゾーン（56%〜70%）か通常ナイスゾーンか
@@ -2150,12 +2269,16 @@
       }
 
       if (liftingState.count === 5) {
-        speak('ごかい！ その ちょうし！');
+        speak('ごかい！ そのちょうし！');
       }
 
-      // 合計10回達成でクリア！
+      // 合計10回達成でクリア！（ループは止めず、ボールが高く打ち上がる演出を見せる）
       if (liftingState.count >= liftingState.target) {
-        stopLiftingLoop();
+        liftingState.cleared = true;
+        liftingState.started = false;
+        liftingState.vy = Math.min(liftingState.vy, -3.2);
+        if (ballInner) ballInner.classList.add('ball-glow-perfect');
+
         courseState.sessionStars += 2;
         updateProgressHeader();
         playSFX('correct');
@@ -2163,6 +2286,7 @@
         showFeedback('10かい クリア！！ ★+2', true, 1200);
         speak('じゅっかい クリア！ ナイス インステップ！');
         setTimeout(() => {
+          stopLiftingLoop();
           nextPracticeStep();
         }, 1350);
       }
@@ -2181,9 +2305,11 @@
 
       document.getElementById('pk-shots-left').textContent = '3 ほん';
       document.getElementById('pk-goals-count').textContent = '0 てん';
-      document.getElementById('pk-keeper').innerHTML = renderKeeperSVG();
+      document.getElementById('pk-keeper').innerHTML = `<div id="pk-keeper-inner" class="w-full h-full animate-keeper-idle">${renderKeeperSVG()}</div>`;
       document.getElementById('pk-keeper').style.transform = 'translateX(0) rotate(0deg)';
       document.getElementById('pk-kicker').innerHTML = renderPlayerSVG();
+      document.getElementById('pk-kicker').style.transition = 'none';
+      document.getElementById('pk-kicker').style.transform = 'translate(-52px, 18px)';
       document.getElementById('pk-ball').innerHTML = renderBallSVG();
       document.getElementById('pk-ball').style.transform = 'translate(0, 0) scale(1)';
       document.getElementById('pk-msg').classList.add('hidden');
@@ -2200,73 +2326,97 @@
       const kicker = document.getElementById('pk-kicker');
       const ball = document.getElementById('pk-ball');
       const keeper = document.getElementById('pk-keeper');
+      const keeperInner = document.getElementById('pk-keeper-inner');
       const goalFrame = document.getElementById('pk-goal-frame');
       const msgBox = document.getElementById('pk-msg');
       const msgText = document.getElementById('pk-msg-text');
 
-      // 蹴るモーション
-      kicker.classList.remove('animate-kick');
-      void kicker.offsetWidth;
-      kicker.classList.add('animate-kick');
-      playSFX('kick');
+      // ステップ1：ボールに向かって少し助走する
+      kicker.classList.add('animate-run');
+      kicker.style.transition = 'transform 0.38s cubic-bezier(0.3, 0.8, 0.4, 1)';
+      kicker.style.transform = 'translate(-4px, 0px)';
 
-      // キーパーの飛ぶ方向（ご褒美なので約70%でゴールが決まりやすく調整）
-      let keeperDir;
-      if (Math.random() < 0.72) {
-        const others = [0, 1, 2].filter(d => d !== dir);
-        keeperDir = others[Math.floor(Math.random() * others.length)];
-      } else {
-        keeperDir = dir;
-      }
-
-      const xShift = dir === 0 ? -130 : dir === 2 ? 130 : 0;
-      const kShift = keeperDir === 0 ? -120 : keeperDir === 2 ? 120 : 0;
-      const kRot = keeperDir === 0 ? -28 : keeperDir === 2 ? 28 : 0;
-
-      ball.style.transform = `translate(${xShift}px, -210px) scale(0.65) rotate(540deg)`;
-      keeper.style.transform = `translateX(${kShift}px) rotate(${kRot}deg)`;
-
-      const isGoal = dir !== keeperDir;
-      courseState.pkShotsLeft--;
-      if (isGoal) courseState.pkGoals++;
-
+      // ステップ2：ボールに追いついた瞬間にキック！
       setTimeout(() => {
-        document.getElementById('pk-shots-left').textContent = `${courseState.pkShotsLeft} ほん`;
-        document.getElementById('pk-goals-count').textContent = `${courseState.pkGoals} てん`;
+        kicker.classList.remove('animate-run');
+        kicker.style.transition = 'transform 0.16s ease-out';
+        kicker.style.transform = 'translate(4px, -6px) rotate(12deg) scale(1.06)';
+        playSFX('kick');
 
-        if (isGoal) {
-          goalFrame.classList.add('animate-net-shake');
-          setTimeout(() => goalFrame.classList.remove('animate-net-shake'), 500);
-          msgText.textContent = 'ゴーーール！！';
-          msgText.className = 'text-4xl sm:text-6xl font-black text-yellow-300 drop-shadow-[0_4px_0_rgba(0,0,0,0.8)] animate-pop';
-          playSFX('correct');
-          triggerSuccessEffect(goalFrame, 28);
-          speak('ゴーーール！ すごい！');
+        // キーパーのゆらゆらを止めてダイブ準備
+        if (keeperInner) keeperInner.classList.remove('animate-keeper-idle');
+
+        // キーパーの飛ぶ方向（ご褒美なので約70%でゴールが決まりやすく調整）
+        let keeperDir;
+        if (Math.random() < 0.72) {
+          const others = [0, 1, 2].filter(d => d !== dir);
+          keeperDir = others[Math.floor(Math.random() * others.length)];
         } else {
-          msgText.textContent = 'ナイス セーブ！';
-          msgText.className = 'text-3xl sm:text-5xl font-black text-sky-300 drop-shadow-[0_4px_0_rgba(0,0,0,0.8)] animate-pop';
-          playSFX('wrong');
-          triggerWrongEffect(goalFrame, '🧤 セーブ！');
-          speak('おしい！ キーパーの ナイス セーブ！');
+          keeperDir = dir;
         }
-        msgBox.classList.remove('hidden');
+
+        // ゴール枠の幅に合わせて移動距離を計算（縦向き画面でも枠内に収まるように）
+        const goalW = goalFrame.clientWidth || 360;
+        const maxShift = Math.round(goalW * 0.28);
+        const xShift = dir === 0 ? -maxShift : dir === 2 ? maxShift : 0;
+        const kShift = keeperDir === 0 ? -Math.round(goalW * 0.25) : keeperDir === 2 ? Math.round(goalW * 0.25) : 0;
+        const kRot = keeperDir === 0 ? -28 : keeperDir === 2 ? 28 : 0;
+
+        ball.style.transition = 'transform 0.48s cubic-bezier(0.16, 1, 0.3, 1)';
+        ball.style.transform = `translate(${xShift}px, -210px) scale(0.65) rotate(540deg)`;
+        keeper.style.transform = `translateX(${kShift}px) rotate(${kRot}deg)`;
+
+        const isGoal = dir !== keeperDir;
+        courseState.pkShotsLeft--;
+        if (isGoal) courseState.pkGoals++;
 
         setTimeout(() => {
-          msgBox.classList.add('hidden');
-          if (courseState.pkShotsLeft > 0) {
-            ball.style.transition = 'none';
-            ball.style.transform = 'translate(0, 0) scale(1)';
-            keeper.style.transform = 'translateX(0) rotate(0deg)';
-            requestAnimationFrame(() => {
-              ball.style.transition = 'transform 0.5s ease-out';
-              pkLocked = false;
-              [0, 1, 2].forEach(i => document.getElementById('pk-btn-' + i).disabled = false);
-            });
+          document.getElementById('pk-shots-left').textContent = `${courseState.pkShotsLeft} ほん`;
+          document.getElementById('pk-goals-count').textContent = `${courseState.pkGoals} てん`;
+
+          if (isGoal) {
+            goalFrame.classList.add('animate-net-shake');
+            setTimeout(() => goalFrame.classList.remove('animate-net-shake'), 500);
+            msgText.textContent = 'ゴーーール！！';
+            msgText.className = 'text-4xl sm:text-6xl font-black text-yellow-300 drop-shadow-[0_4px_0_rgba(0,0,0,0.8)] animate-pop';
+            playSFX('correct');
+            triggerSuccessEffect(goalFrame, 28);
+            speak('ゴーーール！ すごい！');
           } else {
-            showResult();
+            // セーブ時はボールをキーパーが外側へ勢いよく弾き飛ばす
+            const deflectDir = dir === 0 ? -1 : dir === 2 ? 1 : (Math.random() < 0.5 ? -1 : 1);
+            const deflectX = xShift + deflectDir * Math.round(goalW * 0.65);
+            ball.style.transition = 'transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1)';
+            ball.style.transform = `translate(${deflectX}px, -290px) scale(0.72) rotate(${deflectDir * 900}deg)`;
+
+            msgText.textContent = 'ナイス セーブ！';
+            msgText.className = 'text-3xl sm:text-5xl font-black text-sky-300 drop-shadow-[0_4px_0_rgba(0,0,0,0.8)] animate-pop';
+            playSFX('wrong');
+            triggerWrongEffect(goalFrame, '🧤 はじかれた！');
+            speak('おしい！ キーパーに はじかれた！');
           }
-        }, 1250);
-      }, 520);
+          msgBox.classList.remove('hidden');
+
+          setTimeout(() => {
+            msgBox.classList.add('hidden');
+            if (courseState.pkShotsLeft > 0) {
+              ball.style.transition = 'none';
+              ball.style.transform = 'translate(0, 0) scale(1)';
+              kicker.style.transition = 'none';
+              kicker.style.transform = 'translate(-52px, 18px)';
+              keeper.style.transform = 'translateX(0) rotate(0deg)';
+              if (keeperInner) keeperInner.classList.add('animate-keeper-idle');
+              requestAnimationFrame(() => {
+                ball.style.transition = 'transform 0.5s ease-out';
+                pkLocked = false;
+                [0, 1, 2].forEach(i => document.getElementById('pk-btn-' + i).disabled = false);
+              });
+            } else {
+              showResult();
+            }
+          }, 1250);
+        }, 480);
+      }, 390);
     }
 
     /* =========================================================================
