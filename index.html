@@ -268,12 +268,10 @@
       pointer-events: none;
       background: repeating-conic-gradient(
         from 0deg,
-        rgba(254, 240, 138, 0.52) 0deg 4deg,
-        transparent 4deg 14deg
+        rgba(254, 240, 138, 0.36) 0deg 4deg,
+        transparent 4deg 16deg
       );
-      -webkit-mask-image: radial-gradient(circle, transparent 18%, black 56%);
-      mask-image: radial-gradient(circle, transparent 18%, black 56%);
-      animation: comicBurst 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: comicBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     /* アニメ風：ヒット衝撃波リング */
@@ -632,7 +630,7 @@
         <h1 class="anime-title-text text-3xl sm:text-5xl font-black text-white text-center mb-3 tracking-wide">
           きょうの れんしゅう！
         </h1>
-        <div id="home-stage-box" onclick="onTapHome3D()" class="relative flex items-end justify-center bg-gradient-to-b from-white/45 via-white/25 to-emerald-600/35 backdrop-blur-sm rounded-[2rem] px-10 py-4 border-4 border-white/85 shadow-2xl">
+        <div id="home-stage-box" onclick="onTapHome3D()" class="relative flex items-end justify-center bg-gradient-to-b from-white/55 via-white/30 to-emerald-600/35 rounded-[2rem] px-10 py-4 border-4 border-white/85 shadow-2xl">
           <!-- キラキラ星アクセント -->
           <span class="only-2d pointer-events-none absolute -top-3 -left-3 text-2xl sm:text-3xl animate-twinkle">⭐</span>
           <span class="only-2d pointer-events-none absolute -top-2 -right-3 text-xl sm:text-2xl animate-twinkle" style="animation-delay: 0.6s;">✨</span>
@@ -2257,12 +2255,15 @@
       layer.appendChild(flash);
       setTimeout(() => flash.remove(), 700);
 
-      // アニメ風：放射状集中線（画面全体にドーン！）
-      if (count >= 20) {
+      const is3D = typeof Game3D !== 'undefined' && Game3D.ready;
+      const domCount = is3D ? Math.min(count, 12) : count;
+
+      // アニメ風：放射状集中線（2D時、または3Dクリア時の大きめ演出のみ）
+      if ((!is3D && count >= 20) || count >= 30) {
         const burst = document.createElement('div');
         burst.className = 'fx-comic-burst';
         layer.appendChild(burst);
-        setTimeout(() => burst.remove(), 820);
+        setTimeout(() => burst.remove(), 760);
       }
 
       let cx = window.innerWidth / 2;
@@ -2284,11 +2285,11 @@
       setTimeout(() => ring.remove(), 700);
 
       const icons = ['⭐', '✨', '🎉', '🌟', '⚽', '🎊', '💛'];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < domCount; i++) {
         const p = document.createElement('div');
         p.className = 'fx-particle font-black';
         p.textContent = icons[i % icons.length];
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const angle = (Math.PI * 2 * i) / domCount + (Math.random() - 0.5) * 0.4;
         const dist = 90 + Math.random() * 190;
         p.style.left = `${cx}px`;
         p.style.top = `${cy}px`;
@@ -2386,7 +2387,8 @@
       document.getElementById('btn-hint').classList.remove('hidden');
 
       const stage = document.getElementById('practice-stage');
-      const teammateUniform = { main: '#38bdf8', sub: '#ffffff', shorts: '#0369a1' };
+      const teammateUniform = getEquippedUniform();
+      const teammateSpike = getEquippedSpike();
       if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('pass');
 
       stage.innerHTML = `
@@ -2400,7 +2402,7 @@
                   ${word}
                 </div>
                 <div id="pass-mate-${idx}" class="only-2d w-16 h-20 sm:w-24 sm:h-28 mt-1 transition-transform">
-                  ${renderPlayerSVG(teammateUniform, ITEMS.spike[0], String(idx + 7), idx + 1)}
+                  ${renderPlayerSVG(teammateUniform, teammateSpike, String(idx + 7), idx + 1)}
                 </div>
               </button>
             `).join('')}
@@ -2452,26 +2454,27 @@
       const isCorrect = chosenWord === currentPractice.data.term.kata;
 
       // 3Dキック＆ボール放物線飛行アニメーション
-      if (typeof Game3D !== 'undefined' && Game3D.ready) {
-        Game3D.playPass(idx, isCorrect);
-      }
-
-      // 蹴る人のキックモーション（2Dフォールバック用）
-      kicker.classList.remove('animate-kick');
-      void kicker.offsetWidth;
-      kicker.classList.add('animate-kick');
+      const is3D = typeof Game3D !== 'undefined' && Game3D.ready;
       playSFX('kick');
+      if (is3D) {
+        Game3D.playPass(idx, isCorrect);
+      } else {
+        // 蹴る人のキックモーション（2Dフォールバック用）
+        kicker.classList.remove('animate-kick');
+        void kicker.offsetWidth;
+        kicker.classList.add('animate-kick');
 
-      // ターゲット（味方の足元）の座標を計算
-      const targetPos = getRelativeCenter(mateEl, field);
-      const destX = isCorrect ? targetPos.x : targetPos.x + (idx === 0 ? -24 : 24);
-      const destY = isCorrect ? targetPos.y + targetPos.h * 0.3 : targetPos.y + targetPos.h * 0.45;
+        // ターゲット（味方の足元）の座標を計算
+        const targetPos = getRelativeCenter(mateEl, field);
+        const destX = isCorrect ? targetPos.x : targetPos.x + (idx === 0 ? -24 : 24);
+        const destY = isCorrect ? targetPos.y + targetPos.h * 0.3 : targetPos.y + targetPos.h * 0.45;
 
-      ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
-      ball.style.transition = 'left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s ease-out';
-      ball.style.left = `${destX}px`;
-      ball.style.top = `${destY}px`;
-      ball.style.transform = 'translate(-50%, -50%) scale(0.85)';
+        ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
+        ball.style.transition = 'left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s ease-out';
+        ball.style.left = `${destX}px`;
+        ball.style.top = `${destY}px`;
+        ball.style.transform = 'translate(-50%, -50%) scale(0.85)';
+      }
 
       setTimeout(() => {
         ballInner.classList.remove('animate-spin-ball', 'ball-trail-active');
@@ -2615,26 +2618,30 @@
       const isCorrect = chosenNum === currentPractice.data.target;
 
       // 3Dドリブルダッシュ＆フェイント抜き演出
-      if (typeof Game3D !== 'undefined' && Game3D.ready) {
-        Game3D.playDribble(idx, isCorrect);
-      }
-
-      // コーンのすぐ前までダッシュ（2Dフォールバック用）
-      const coneCenter = getRelativeCenter(coneBtn, field);
+      const is3D = typeof Game3D !== 'undefined' && Game3D.ready;
       playSFX('kick');
-      playerInner.classList.add('animate-run');
-      ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
+      let coneCenter = null;
+      if (is3D) {
+        Game3D.playDribble(idx, isCorrect);
+      } else {
+        // コーンのすぐ前までダッシュ（2Dフォールバック用）
+        coneCenter = getRelativeCenter(coneBtn, field);
+        playerInner.classList.add('animate-run');
+        ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
 
-      runner.style.transition = 'left 0.65s cubic-bezier(0.25, 1, 0.5, 1), top 0.65s cubic-bezier(0.25, 1, 0.5, 1)';
-      runner.style.left = `${coneCenter.x}px`;
-      runner.style.top = `${coneCenter.y + coneCenter.h * 0.45}px`;
+        runner.style.transition = 'left 0.65s cubic-bezier(0.25, 1, 0.5, 1), top 0.65s cubic-bezier(0.25, 1, 0.5, 1)';
+        runner.style.left = `${coneCenter.x}px`;
+        runner.style.top = `${coneCenter.y + coneCenter.h * 0.45}px`;
+      }
 
       setTimeout(() => {
         if (isCorrect) {
-          // コーンの横を華麗に抜き去るフェイント！
-          runner.style.transition = 'left 0.45s ease-out, top 0.45s ease-out';
-          runner.style.left = `${coneCenter.x + (idx === 2 ? -45 : 45)}px`;
-          runner.style.top = `${Math.max(30, coneCenter.y - coneCenter.h * 0.35)}px`;
+          if (!is3D && coneCenter) {
+            // コーンの横を華麗に抜き去るフェイント！（2D用）
+            runner.style.transition = 'left 0.45s ease-out, top 0.45s ease-out';
+            runner.style.left = `${coneCenter.x + (idx === 2 ? -45 : 45)}px`;
+            runner.style.top = `${Math.max(30, coneCenter.y - coneCenter.h * 0.35)}px`;
+          }
 
           coneBtn.classList.add('ring-4', 'ring-yellow-400', 'bg-amber-100');
           const gotStar = awardStarIfFirstTry();
@@ -2858,31 +2865,33 @@
       const isLeft = idx % 2 === 0;
 
       // 3Dシュート＆キーパーダイブ演出
-      if (typeof Game3D !== 'undefined' && Game3D.ready) {
-        Game3D.playShoot(idx, isCorrect);
-      }
-
-      // キック演出（2Dフォールバック用）
-      kicker.classList.remove('animate-kick');
-      void kicker.offsetWidth;
-      kicker.classList.add('animate-kick');
+      const is3D = typeof Game3D !== 'undefined' && Game3D.ready;
       playSFX('kick');
-
-      // 的のど真ん中へシュート！
-      const tc = getRelativeCenter(targetBtn, field);
-      ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
-      ball.style.transition = 'left 0.45s cubic-bezier(0.16, 1, 0.3, 1), top 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s ease-out';
-      ball.style.left = `${tc.x}px`;
-      ball.style.top = `${tc.y}px`;
-      ball.style.transform = 'translate(-50%, -50%) scale(0.68)';
-
-      // キーパーのゆらゆらを止めてダイブ！
-      if (keeperInner) keeperInner.classList.remove('animate-keeper-idle');
-      if (isCorrect) {
-        keeper.style.transform = isLeft ? 'translate(55%, -10%) rotate(25deg)' : 'translate(-155%, -10%) rotate(-25deg)';
+      let tc = null;
+      if (is3D) {
+        Game3D.playShoot(idx, isCorrect);
       } else {
-        const dy = idx < 2 ? '-45%' : '-5%';
-        keeper.style.transform = isLeft ? `translate(-145%, ${dy}) rotate(-28deg)` : `translate(45%, ${dy}) rotate(28deg)`;
+        // キック演出（2Dフォールバック用）
+        kicker.classList.remove('animate-kick');
+        void kicker.offsetWidth;
+        kicker.classList.add('animate-kick');
+
+        // 的のど真ん中へシュート！
+        tc = getRelativeCenter(targetBtn, field);
+        ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
+        ball.style.transition = 'left 0.45s cubic-bezier(0.16, 1, 0.3, 1), top 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s ease-out';
+        ball.style.left = `${tc.x}px`;
+        ball.style.top = `${tc.y}px`;
+        ball.style.transform = 'translate(-50%, -50%) scale(0.68)';
+
+        // キーパーのゆらゆらを止めてダイブ！
+        if (keeperInner) keeperInner.classList.remove('animate-keeper-idle');
+        if (isCorrect) {
+          keeper.style.transform = isLeft ? 'translate(55%, -10%) rotate(25deg)' : 'translate(-155%, -10%) rotate(-25deg)';
+        } else {
+          const dy = idx < 2 ? '-45%' : '-5%';
+          keeper.style.transform = isLeft ? `translate(-145%, ${dy}) rotate(-28deg)` : `translate(45%, ${dy}) rotate(28deg)`;
+        }
       }
 
       setTimeout(() => {
@@ -2908,15 +2917,17 @@
           targetBtn.classList.add('animate-shake');
           setTimeout(() => targetBtn.classList.remove('animate-shake'), 500);
 
-          // キーパーがボールを勢いよく外側へ弾き返す演出
-          const fieldRect = field.getBoundingClientRect();
-          const deflectX = isLeft ? -40 : fieldRect.width + 40;
-          const deflectY = Math.max(10, tc.y - 70);
-          ballInner.classList.add('animate-spin-ball');
-          ball.style.transition = 'left 0.48s cubic-bezier(0.2, 0.8, 0.3, 1), top 0.48s cubic-bezier(0.2, 0.8, 0.3, 1), transform 0.48s ease-out';
-          ball.style.left = `${deflectX}px`;
-          ball.style.top = `${deflectY}px`;
-          ball.style.transform = `translate(-50%, -50%) scale(0.85) rotate(${isLeft ? -360 : 360}deg)`;
+          // キーパーがボールを勢いよく外側へ弾き返す演出（2D用）
+          if (!is3D && tc) {
+            const fieldRect = field.getBoundingClientRect();
+            const deflectX = isLeft ? -40 : fieldRect.width + 40;
+            const deflectY = Math.max(10, tc.y - 70);
+            ballInner.classList.add('animate-spin-ball');
+            ball.style.transition = 'left 0.48s cubic-bezier(0.2, 0.8, 0.3, 1), top 0.48s cubic-bezier(0.2, 0.8, 0.3, 1), transform 0.48s ease-out';
+            ball.style.left = `${deflectX}px`;
+            ball.style.top = `${deflectY}px`;
+            ball.style.transform = `translate(-50%, -50%) scale(0.85) rotate(${isLeft ? -360 : 360}deg)`;
+          }
 
           const isOver = handleWrongAttempt('キーパーに はじかれた！ もういちど けいさんしてみよう！', targetBtn);
           if (isOver) return;
@@ -3002,7 +3013,7 @@
 
       const stage = document.getElementById('practice-stage');
       stage.innerHTML = `
-        <div id="lift-area" onclick="tapLifting()" class="relative w-full h-full max-w-2xl bg-gradient-to-b from-sky-300/35 via-emerald-500/25 to-emerald-800/45 backdrop-blur-[1px] rounded-3xl border-4 border-white/85 shadow-2xl overflow-hidden cursor-pointer select-none">
+        <div id="lift-area" onclick="tapLifting()" class="relative w-full h-full max-w-2xl bg-gradient-to-b from-sky-300/35 via-emerald-500/25 to-emerald-800/45 rounded-3xl border-4 border-white/85 shadow-2xl overflow-hidden cursor-pointer select-none">
           <!-- 背景の大きなカウント数字 -->
           <div id="lift-big-num" class="pointer-events-none absolute inset-x-0 top-6 text-center text-7xl sm:text-8xl font-black text-white/30">0</div>
 
@@ -3032,8 +3043,8 @@
             <div id="lift-ball-inner" class="w-full h-full transition-transform">${renderBallSVG()}</div>
           </div>
 
-          <!-- 開始前／リトライ用オーバーレイ（「はじめる」ボタン） -->
-          <div id="lift-start-overlay" onclick="event.stopPropagation()" class="absolute inset-0 bg-emerald-950/55 backdrop-blur-[2px] z-30 flex flex-col items-center justify-center gap-4 p-4">
+          <!-- 開始前／リトライ用オーバーレイ（「はじめる」ボタン・Fire HD 8軽量化のためblur不使用） -->
+          <div id="lift-start-overlay" onclick="event.stopPropagation()" class="absolute inset-0 bg-emerald-950/65 z-30 flex flex-col items-center justify-center gap-4 p-4">
             <div class="bg-white/95 rounded-3xl px-5 py-3 text-center shadow-xl border-4 border-yellow-400">
               <div id="lift-overlay-title" class="text-lg sm:text-2xl font-black text-emerald-700">⚽ 10かい リフティング チャレンジ！</div>
               <div id="lift-overlay-desc" class="text-xs sm:text-base font-bold text-slate-600 mt-1">
@@ -3201,8 +3212,9 @@
       const ballInner = document.getElementById('lift-ball-inner');
       const liftArea = document.getElementById('lift-area');
 
-      // ボールの現在位置に合わせて人がジャンプしてしっかり当てにいく動き
-      if (playerEl && ballEl && liftArea) {
+      // ボールの現在位置に合わせて人がジャンプしてしっかり当てにいく動き（2Dフォールバック時のみ）
+      const is3D = typeof Game3D !== 'undefined' && Game3D.ready;
+      if (!is3D && playerEl && ballEl && liftArea) {
         const areaRect = liftArea.getBoundingClientRect();
         const ballRect = ballEl.getBoundingClientRect();
         const playerRect = playerEl.getBoundingClientRect();
@@ -3499,11 +3511,13 @@
       let clockTime = 0;
       let mode = 'home';
 
-      // カメラ補間用ターゲット（オフライン時のReferenceError防止のためinit内で生成）
+      // カメラ補間用ターゲット（オフライン時のReferenceError防止のためinit内で生成・GCゼロの再利用ベクトル付き）
       let camPosTarget = null;
       let camLookTarget = null;
       let camLookCurrent = null;
+      let desiredCamPos = null;
       let camZoomTimer = 0;
+      let lastBackdropFrame = 0;
 
       // シーン内主要オブジェクト
       let cloudsGroup = null;
@@ -3517,9 +3531,9 @@
       let teammates = [];
       let ball = null;
 
-      // 3Dキラキラ星パーティクルプール
+      // 3Dキラキラ星パーティクルプール（Fire HD 8軽量化のため36個に最適化）
       const particles = [];
-      const PARTICLE_COUNT = 56;
+      const PARTICLE_COUNT = 36;
 
       // 進行中アニメーション状態
       let heroAction = { type: 'idle', t: 0, dur: 0.6, startX: 0, startZ: 0, targetX: 0, targetZ: 0, jumpH: 0, dir: 1, faceYaw: 0, nextAction: null };
@@ -3576,21 +3590,22 @@
         });
       }
 
-      /* 芝生ピッチ用テクスチャ（ストライプ＋白線ペナルティエリア＆センターサークル） */
+      /* 芝生ピッチ用テクスチャ（Fire HD 8向け512px軽量化・ストライプ＋白線） */
       function makePitchTexture() {
         const c = document.createElement('canvas');
-        c.width = 1024; c.height = 1024;
+        c.width = 512; c.height = 512;
         const ctx = c.getContext('2d');
+        ctx.scale(0.5, 0.5);
         const stripes = 14;
-        const sh = c.height / stripes;
+        const sh = 1024 / stripes;
         for (let i = 0; i < stripes; i++) {
           ctx.fillStyle = i % 2 === 0 ? '#27c762' : '#1eb455';
-          ctx.fillRect(0, i * sh, c.width, sh + 1);
+          ctx.fillRect(0, i * sh, 1024, sh + 2);
         }
         // さりげない芝の粒感
         ctx.fillStyle = 'rgba(255,255,255,0.04)';
-        for (let i = 0; i < 400; i++) {
-          ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 3, 8);
+        for (let i = 0; i < 200; i++) {
+          ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 4, 10);
         }
         // ピッチの白いライン
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
@@ -3612,15 +3627,16 @@
 
         const tex = new THREE.CanvasTexture(c);
         tex.encoding = THREE.sRGBEncoding;
-        tex.anisotropy = 4;
+        tex.anisotropy = 1;
         return tex;
       }
 
-      /* ゴールネット用網目テクスチャ */
+      /* ゴールネット用網目テクスチャ（128px軽量版） */
       function makeNetTexture() {
         const c = document.createElement('canvas');
-        c.width = 256; c.height = 256;
+        c.width = 128; c.height = 128;
         const ctx = c.getContext('2d');
+        ctx.scale(0.5, 0.5);
         ctx.clearRect(0, 0, 256, 256);
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
         ctx.lineWidth = 4;
@@ -3636,11 +3652,12 @@
         return tex;
       }
 
-      /* 3Dコーン用オレンジ＆白反射帯テクスチャ */
+      /* 3Dコーン用オレンジ＆白反射帯テクスチャ（128px軽量版） */
       function makeConeTexture() {
         const c = document.createElement('canvas');
-        c.width = 256; c.height = 256;
+        c.width = 128; c.height = 128;
         const ctx = c.getContext('2d');
+        ctx.scale(0.5, 0.5);
         const g = ctx.createLinearGradient(0, 0, 0, 256);
         g.addColorStop(0, '#fb923c');
         g.addColorStop(0.5, '#f97316');
@@ -3660,11 +3677,12 @@
         return tex;
       }
 
-      /* ちびキャラ・ポップアニメ風 顔Canvasテクスチャ（正面中央 u=0.5 に配置） */
+      /* ちびキャラ・ポップアニメ風 顔Canvasテクスチャ（256x128軽量高視認版・正面中央 u=0.5） */
       function makeFaceTexture(variant = 0, isKeeper = false) {
         const c = document.createElement('canvas');
-        c.width = 512; c.height = 256;
+        c.width = 256; c.height = 128;
         const ctx = c.getContext('2d');
+        ctx.scale(0.5, 0.5);
 
         // 肌グラデーション
         const sg = ctx.createLinearGradient(0, 0, 0, 256);
@@ -3752,11 +3770,12 @@
         return tex;
       }
 
-      /* ユニフォーム胴体用Canvasテクスチャ（正面 u=0.5 胸番号＆エンブレム、背面 u=0/1 背番号！） */
+      /* ユニフォーム胴体用Canvasテクスチャ（256x128軽量版・正面胸番号＆背面背番号） */
       function makeUniformTexture(uniformObj, number = '10', isKeeper = false) {
         const c = document.createElement('canvas');
-        c.width = 512; c.height = 256;
+        c.width = 256; c.height = 128;
         const ctx = c.getContext('2d');
+        ctx.scale(0.5, 0.5);
 
         if (isKeeper) {
           const g = ctx.createLinearGradient(0, 0, 0, 256);
@@ -3840,11 +3859,12 @@
         return tex;
       }
 
-      /* サッカーボール全6種の3D用テクスチャ生成 */
+      /* サッカーボール全6種の3D用テクスチャ生成（256x128軽量版） */
       function makeBallTexture(ballObj) {
         const c = document.createElement('canvas');
-        c.width = 512; c.height = 256;
+        c.width = 256; c.height = 128;
         const ctx = c.getContext('2d');
+        ctx.scale(0.5, 0.5);
         const t = ballObj ? ballObj.type : 'normal';
 
         if (t === 'star') {
@@ -3975,16 +3995,16 @@
         const spikeMat = makeToonMat(isKeeper ? '#f97316' : (spikeObj.color || '#f8fafc'));
         const spikeAccentMat = makeToonMat(isKeeper ? '#fef08a' : (spikeObj.accent || '#334155'));
 
-        // 胴体（ユニフォームテクスチャ付き・パンツとZファイティングしない寸法設計）
+        // 胴体（ユニフォームテクスチャ付き・パンツとZファイティングしない寸法設計＆軽量16角）
         const uniformTex = makeUniformTexture(uniformObj, number, isKeeper);
         const torsoMat = new THREE.MeshToonMaterial({ map: uniformTex, gradientMap: toonGradMap });
-        const torsoGeo = new THREE.CylinderGeometry(0.35, 0.44, 0.64, 22, 1, false, Math.PI, Math.PI * 2);
+        const torsoGeo = new THREE.CylinderGeometry(0.35, 0.44, 0.64, 16, 1, false, Math.PI, Math.PI * 2);
         const torso = new THREE.Mesh(torsoGeo, torsoMat);
         torso.position.y = 0.98;
         bodyRoot.add(torso);
 
         // パンツ（胴体よりわずかに内側・下に配置して裾のチラつきを完全防止）
-        const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.41, 0.28, 20), shortsMat);
+        const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.41, 0.28, 14), shortsMat);
         shorts.position.y = 0.56;
         bodyRoot.add(shorts);
 
@@ -3993,15 +4013,16 @@
         headGroup.position.y = 1.66;
         bodyRoot.add(headGroup);
 
-        // ぷっくり丸顔（phiStart = -PI/2 で正面 +Z にアニメ顔が鏡反転なしで貼られる）
+        // ぷっくり丸顔（軽量18x14セグメント・phiStart = -PI/2 で正面 +Z にアニメ顔）
         const faceTex = makeFaceTexture(variant, isKeeper);
-        const headGeo = new THREE.SphereGeometry(0.56, 26, 20, -Math.PI / 2, Math.PI * 2);
+        const headGeo = new THREE.SphereGeometry(0.56, 18, 14, -Math.PI / 2, Math.PI * 2);
         const headMesh = new THREE.Mesh(headGeo, new THREE.MeshToonMaterial({ map: faceTex, gradientMap: toonGradMap }));
         headGroup.add(headMesh);
 
         // 左右の丸い耳
+        const earGeo = new THREE.SphereGeometry(0.12, 8, 6);
         [-0.53, 0.53].forEach(ex => {
-          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), skinMat);
+          const ear = new THREE.Mesh(earGeo, skinMat);
           ear.position.set(ex, -0.02, -0.02);
           headGroup.add(ear);
         });
@@ -4010,7 +4031,7 @@
         if (isKeeper) {
           // 後ろかぶりキャップ
           const capDome = new THREE.Mesh(
-            new THREE.SphereGeometry(0.585, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.53),
+            new THREE.SphereGeometry(0.585, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.53),
             makeToonMat('#1e293b')
           );
           capDome.position.y = 0.05;
@@ -4021,13 +4042,14 @@
           brim.rotation.x = 0.16;
           headGroup.add(brim);
           // 正面黄色エンブレム
-          const badge = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), makeToonMat('#facc15'));
+          const badge = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), makeToonMat('#facc15'));
           badge.position.set(0, 0.32, 0.50);
           badge.scale.set(1, 1, 0.4);
           headGroup.add(badge);
           // はみ出たツンツン前髪
+          const kBangGeo = new THREE.ConeGeometry(0.12, 0.24, 6);
           [-0.22, 0, 0.22].forEach((bx, i) => {
-            const bang = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 8), hairMat);
+            const bang = new THREE.Mesh(kBangGeo, hairMat);
             bang.position.set(bx, 0.16, 0.49);
             bang.rotation.x = Math.PI - 0.3;
             bang.rotation.z = (i - 1) * -0.15;
@@ -4036,17 +4058,18 @@
         } else {
           // 後ろ〜頭頂を包む立体ヘアキャップ
           const hairCap = new THREE.Mesh(
-            new THREE.SphereGeometry(0.60, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+            new THREE.SphereGeometry(0.60, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
             hairMat
           );
           hairCap.position.set(0, 0.05, -0.04);
           hairCap.rotation.x = -0.24;
           headGroup.add(hairCap);
           // 後ろ髪ボリューム
-          const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.56, 18, 14), hairMat);
+          const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 10), hairMat);
           hairBack.position.set(0, -0.02, -0.15);
           headGroup.add(hairBack);
-          // ふっくら丸みのあるアニメ調前髪の房（顔にめり込まず立体的に映える）
+          // ふっくら丸みのあるアニメ調前髪の房（共通ジオメトリで軽量化）
+          const tuftGeo = new THREE.SphereGeometry(1, 8, 6);
           const bangs = [
             { x: -0.34, y: 0.27, z: 0.44, rz: 0.35, sx: 0.14, sy: 0.19, sz: 0.10 },
             { x: -0.14, y: 0.32, z: 0.51, rz: 0.12, sx: 0.15, sy: 0.20, sz: 0.10 },
@@ -4054,7 +4077,7 @@
             { x:  0.34, y: 0.27, z: 0.44, rz: -0.35, sx: 0.14, sy: 0.19, sz: 0.10 }
           ];
           bangs.forEach(b => {
-            const tuft = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), hairMat);
+            const tuft = new THREE.Mesh(tuftGeo, hairMat);
             tuft.scale.set(b.sx, b.sy, b.sz);
             tuft.position.set(b.x, b.y, b.z);
             tuft.rotation.set(0.22, 0, b.rz);
@@ -4062,49 +4085,49 @@
           });
           // てっぺんの元気なアホ毛（主人公＆味方1）
           if (variant === 0 || variant === 1) {
-            const spike1 = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.28, 10), hairMat);
+            const spike1 = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.28, 6), hairMat);
             spike1.position.set(0.06, 0.66, 0.04);
             spike1.rotation.z = -0.28;
             headGroup.add(spike1);
-            const spike2 = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 10), hairMat);
+            const spike2 = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 6), hairMat);
             spike2.position.set(-0.08, 0.64, 0.06);
             spike2.rotation.z = 0.3;
             headGroup.add(spike2);
           }
           // 味方2：黄色スポーツヘアバンド
           if (variant === 2) {
-            const band = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.055, 8, 24), makeToonMat('#facc15'));
+            const band = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.055, 6, 18), makeToonMat('#facc15'));
             band.position.set(0, 0.24, 0.0);
             band.rotation.x = Math.PI / 2 + 0.12;
             headGroup.add(band);
           }
         }
 
-        // 左右の腕（肩ピボット）
+        // 左右の腕（肩ピボット・軽量ジオメトリ共有）
         const sleeveColor = isKeeper ? '#f97316' : (uniformObj.main === 'url(#grad-rainbow)' ? '#38bdf8' : uniformObj.main);
         const sleeveMat = makeToonMat(sleeveColor);
         const gloveMat = makeToonMat('#fde047');
+        const sleeveGeo = new THREE.CylinderGeometry(0.12, 0.13, 0.24, 8);
+        const lowerArmGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.30, 8);
+        const handGeo = new THREE.SphereGeometry(0.115, 8, 6);
+        const gloveGeo = new THREE.SphereGeometry(0.20, 10, 8);
 
         function buildArm(side) {
           const pivot = new THREE.Group();
           pivot.position.set(side * 0.42, 1.18, 0);
-          const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.24, 12), sleeveMat);
+          const sleeve = new THREE.Mesh(sleeveGeo, sleeveMat);
           sleeve.position.y = -0.10;
           pivot.add(sleeve);
-          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.30, 12), isKeeper ? sleeveMat : skinMat);
+          const lower = new THREE.Mesh(lowerArmGeo, isKeeper ? sleeveMat : skinMat);
           lower.position.y = -0.32;
           pivot.add(lower);
           if (isKeeper) {
-            // どでかい立体キーパーグローブ
-            const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.09, 10), makeToonMat('#1e293b'));
-            wrist.position.y = -0.45;
-            pivot.add(wrist);
-            const glove = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 12), gloveMat);
+            const glove = new THREE.Mesh(gloveGeo, gloveMat);
             glove.scale.set(1.05, 1.18, 0.65);
-            glove.position.set(0, -0.58, 0.04);
+            glove.position.set(0, -0.56, 0.04);
             pivot.add(glove);
           } else {
-            const hand = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), skinMat);
+            const hand = new THREE.Mesh(handGeo, skinMat);
             hand.position.y = -0.48;
             pivot.add(hand);
           }
@@ -4115,34 +4138,29 @@
         const rightArm = buildArm(1);
         bodyRoot.add(leftArm, rightArm);
 
-        // 左右の脚（股関節ピボット）＋立体スパイク
+        // 左右の脚（股関節ピボット・軽量ジオメトリ＆2パーツ立体スパイクでドローコール削減）
+        const thighGeo = new THREE.CylinderGeometry(0.11, 0.10, 0.22, 8);
+        const sockGeo = new THREE.CylinderGeometry(0.105, 0.10, 0.24, 8);
+        const shoeGeo = new THREE.BoxGeometry(0.23, 0.14, 0.40);
+        const soleGeo = new THREE.BoxGeometry(0.24, 0.045, 0.42);
+        const whiteMat = makeToonMat('#ffffff');
+
         function buildLeg(side) {
           const pivot = new THREE.Group();
           pivot.position.set(side * 0.20, 0.52, 0);
-          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 0.22, 12), skinMat);
+          const thigh = new THREE.Mesh(thighGeo, skinMat);
           thigh.position.y = -0.11;
           pivot.add(thigh);
-          const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.10, 0.24, 12), sockMat);
+          const sock = new THREE.Mesh(sockGeo, sockMat);
           sock.position.y = -0.32;
           pivot.add(sock);
-          const sockStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.045, 12), makeToonMat('#ffffff'));
-          sockStripe.position.y = -0.24;
-          pivot.add(sockStripe);
-          // 立体スパイク
-          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.36), spikeMat);
-          shoe.position.set(0, -0.46, 0.08);
+          const shoe = new THREE.Mesh(shoeGeo, spikeMat);
+          shoe.position.set(0, -0.46, 0.10);
           pivot.add(shoe);
-          const toe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), spikeMat);
-          toe.scale.set(1, 0.65, 1.1);
-          toe.position.set(0, -0.46, 0.23);
-          pivot.add(toe);
-          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.04, 0.38), makeToonMat('#ffffff'));
-          sole.position.set(0, -0.52, 0.08);
+          const sole = new THREE.Mesh(soleGeo, whiteMat);
+          sole.position.set(0, -0.52, 0.10);
           pivot.add(sole);
-          const accent = new THREE.Mesh(new THREE.BoxGeometry(0.235, 0.045, 0.18), spikeAccentMat);
-          accent.position.set(0, -0.45, 0.08);
-          pivot.add(accent);
-          return { pivot, sock, shoe, toe, accent };
+          return { pivot, sock, shoe };
         }
         const leftLeg = buildLeg(-1);
         const rightLeg = buildLeg(1);
@@ -4155,22 +4173,28 @@
         };
       }
 
-      /* 装備変更時に主人公のユニフォーム・スパイクをリアルタイム更新 */
+      /* 選手1人分の装備（ユニフォーム・パンツ・ソックス・スパイク）を反映 */
+      function applyEquipmentToCharacter(ch, number, uniformObj, spikeObj) {
+        if (!ch) return;
+        const newTex = makeUniformTexture(uniformObj, String(number), false);
+        if (ch.torsoMat.map) ch.torsoMat.map.dispose();
+        ch.torsoMat.map = newTex;
+        ch.torsoMat.needsUpdate = true;
+
+        const mainCol = uniformObj.main === 'url(#grad-rainbow)' ? '#38bdf8' : uniformObj.main;
+        ch.sleeveMat.color.set(mainCol);
+        ch.sockMat.color.set(mainCol);
+        ch.shortsMat.color.set(uniformObj.shorts || '#1e3a8a');
+        ch.spikeMat.color.set(spikeObj.color || '#f8fafc');
+        ch.spikeAccentMat.color.set(spikeObj.accent || '#334155');
+      }
+
+      /* 装備変更時に主人公＆パス味方3人全員のユニフォーム・スパイクをリアルタイム更新 */
       function updateHeroAppearance() {
-        if (!hero) return;
         const u = getEquippedUniform();
         const s = getEquippedSpike();
-        const newTex = makeUniformTexture(u, '10', false);
-        if (hero.torsoMat.map) hero.torsoMat.map.dispose();
-        hero.torsoMat.map = newTex;
-        hero.torsoMat.needsUpdate = true;
-
-        const mainCol = u.main === 'url(#grad-rainbow)' ? '#38bdf8' : u.main;
-        hero.sleeveMat.color.set(mainCol);
-        hero.sockMat.color.set(mainCol);
-        hero.shortsMat.color.set(u.shorts || '#1e3a8a');
-        hero.spikeMat.color.set(s.color || '#f8fafc');
-        hero.spikeAccentMat.color.set(s.accent || '#334155');
+        if (hero) applyEquipmentToCharacter(hero, '10', u, s);
+        teammates.forEach((m, i) => applyEquipmentToCharacter(m, String(i + 7), u, s));
       }
 
       /* --- 3Dサッカーボール生成＆装備更新 --- */
@@ -4188,12 +4212,12 @@
           map: makeBallTexture(getEquippedBall()),
           gradientMap: toonGradMap
         });
-        const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 18), meshMat);
+        const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), meshMat);
         group.add(mesh);
 
         // レアボール用3Dオーラ（ギャラクシーリング・ファイア炎リング・パーフェクト発光）
         const galaxyRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.52, 0.045, 8, 28),
+          new THREE.TorusGeometry(0.52, 0.045, 6, 20),
           new THREE.MeshBasicMaterial({ color: '#e879f9', transparent: true, opacity: 0.78 })
         );
         galaxyRing.rotation.set(1.2, 0.3, 0);
@@ -4201,14 +4225,14 @@
         group.add(galaxyRing);
 
         const fireAura = new THREE.Mesh(
-          new THREE.SphereGeometry(0.45, 16, 12),
+          new THREE.SphereGeometry(0.45, 12, 8),
           new THREE.MeshBasicMaterial({ color: '#f97316', transparent: true, opacity: 0.32, wireframe: false })
         );
         fireAura.visible = false;
         group.add(fireAura);
 
         const perfectGlow = new THREE.Mesh(
-          new THREE.SphereGeometry(0.49, 16, 12),
+          new THREE.SphereGeometry(0.49, 12, 8),
           new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.42 })
         );
         perfectGlow.visible = false;
@@ -4230,7 +4254,7 @@
         ball.fireAura.visible = b.type === 'fire';
       }
 
-      /* --- 3Dスタジアム環境（青空・雲・観客スタンド・照明・芝生ピッチ） --- */
+      /* --- 3Dスタジアム環境（InstancedMeshでドローコール大幅削減） --- */
       function buildStadium() {
         // 芝生ピッチ
         const pitch = new THREE.Mesh(
@@ -4241,13 +4265,25 @@
         pitch.position.set(0, 0, -2);
         scene.add(pitch);
 
-        // カラフルフェンス看板（奥）
+        // カラフルフェンス看板（奥・1個のInstancedMeshで描画）
         const boardColors = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#2563eb', '#f59e0b'];
-        boardColors.forEach((col, i) => {
-          const b = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.15, 0.35), makeToonMat(col));
-          b.position.set(-14.5 + i * 5.8, 0.58, -10.8);
-          scene.add(b);
+        const boardInst = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(5.8, 1.15, 0.35),
+          new THREE.MeshLambertMaterial({ color: '#ffffff' }),
+          boardColors.length
+        );
+        const dummy = new THREE.Object3D();
+        const col = new THREE.Color();
+        boardColors.forEach((hex, i) => {
+          dummy.position.set(-14.5 + i * 5.8, 0.58, -10.8);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          boardInst.setMatrixAt(i, dummy.matrix);
+          boardInst.setColorAt(i, col.set(hex));
         });
+        boardInst.instanceMatrix.needsUpdate = true;
+        if (boardInst.instanceColor) boardInst.instanceColor.needsUpdate = true;
+        scene.add(boardInst);
 
         // 観客スタンド（奥3段）
         for (let r = 0; r < 3; r++) {
@@ -4261,57 +4297,76 @@
         roof.rotation.x = 0.12;
         scene.add(roof);
 
-        // カラフルな観客ドット（軽量な小スフィア）
+        // カラフルな観客ドット42人 → たった1ドローコールのInstancedMeshに統合！
         const fanColors = ['#facc15', '#fb7185', '#38bdf8', '#ffffff', '#4ade80'];
-        const fanGeo = new THREE.SphereGeometry(0.32, 8, 6);
-        const fanMats = fanColors.map(c => new THREE.MeshBasicMaterial({ color: c }));
+        const fanInst = new THREE.InstancedMesh(
+          new THREE.SphereGeometry(0.32, 6, 5),
+          new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+          42
+        );
         for (let i = 0; i < 42; i++) {
           const row = i % 3;
-          const m = new THREE.Mesh(fanGeo, fanMats[i % fanMats.length]);
-          m.position.set(-15.5 + (i * 0.76), 1.85 + row * 1.05, -12.2 - row * 1.9);
-          scene.add(m);
+          dummy.position.set(-15.5 + (i * 0.76), 1.85 + row * 1.05, -12.2 - row * 1.9);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          fanInst.setMatrixAt(i, dummy.matrix);
+          fanInst.setColorAt(i, col.set(fanColors[i % fanColors.length]));
         }
+        fanInst.instanceMatrix.needsUpdate = true;
+        if (fanInst.instanceColor) fanInst.instanceColor.needsUpdate = true;
+        scene.add(fanInst);
 
         // 左右のスタジアム照明タワー
+        const poleGeo = new THREE.CylinderGeometry(0.22, 0.30, 10, 8);
+        const headGeo = new THREE.BoxGeometry(2.8, 1.4, 0.5);
+        const glowGeo = new THREE.PlaneGeometry(2.4, 1.0);
+        const poleMat = makeToonMat('#94a3b8');
+        const headMat = makeToonMat('#e2e8f0');
+        const glowMat = new THREE.MeshBasicMaterial({ color: '#fef9c3' });
         [-11.5, 11.5].forEach(lx => {
-          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.30, 10, 10), makeToonMat('#94a3b8'));
+          const pole = new THREE.Mesh(poleGeo, poleMat);
           pole.position.set(lx, 5, -13.5);
           scene.add(pole);
-          const head = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 0.5), makeToonMat('#e2e8f0'));
+          const head = new THREE.Mesh(headGeo, headMat);
           head.position.set(lx, 10.2, -13.3);
           head.rotation.x = 0.25;
           scene.add(head);
-          const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.0), new THREE.MeshBasicMaterial({ color: '#fef9c3' }));
+          const glow = new THREE.Mesh(glowGeo, glowMat);
           glow.position.set(lx, 10.15, -13.02);
           glow.rotation.x = 0.25;
           scene.add(glow);
         });
 
         // 青空の太陽
-        const sun = new THREE.Mesh(new THREE.SphereGeometry(2.1, 16, 12), new THREE.MeshBasicMaterial({ color: '#fde047' }));
+        const sun = new THREE.Mesh(new THREE.SphereGeometry(2.1, 12, 8), new THREE.MeshBasicMaterial({ color: '#fde047' }));
         sun.position.set(11, 14, -28);
         scene.add(sun);
 
-        // ふわふわ3D入道雲
+        // ふわふわ3D入道雲（1個のInstancedMeshに統合して1ドローコール！）
         cloudsGroup = new THREE.Group();
-        const cloudMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.92 });
         const cloudDefs = [
           { x: -10, y: 10.5, z: -24, s: 1.2 },
           { x: 3, y: 12.0, z: -28, s: 1.4 },
           { x: 14, y: 9.8, z: -22, s: 1.0 },
           { x: -3, y: 9.2, z: -20, s: 0.9 }
         ];
+        const puffs = [[0, 0, 0, 1.3], [-1.1, -0.25, 0, 0.95], [1.15, -0.2, 0, 1.0], [0.4, 0.45, -0.2, 0.9]];
+        const cloudInst = new THREE.InstancedMesh(
+          new THREE.SphereGeometry(1, 8, 6),
+          new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.92 }),
+          cloudDefs.length * puffs.length
+        );
+        let ci = 0;
         cloudDefs.forEach(cd => {
-          const cg = new THREE.Group();
-          [[0, 0, 0, 1.3], [-1.1, -0.25, 0, 0.95], [1.15, -0.2, 0, 1.0], [0.4, 0.45, -0.2, 0.9]].forEach(([x, y, z, r]) => {
-            const p = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), cloudMat);
-            p.position.set(x, y, z);
-            cg.add(p);
+          puffs.forEach(([px, py, pz, pr]) => {
+            dummy.position.set(cd.x + px * cd.s, cd.y + py * cd.s, cd.z + pz * cd.s);
+            dummy.scale.setScalar(pr * cd.s);
+            dummy.updateMatrix();
+            cloudInst.setMatrixAt(ci++, dummy.matrix);
           });
-          cg.position.set(cd.x, cd.y, cd.z);
-          cg.scale.setScalar(cd.s);
-          cloudsGroup.add(cg);
         });
+        cloudInst.instanceMatrix.needsUpdate = true;
+        cloudsGroup.add(cloudInst);
         scene.add(cloudsGroup);
       }
 
@@ -4866,12 +4921,17 @@
         ball.group.position.set(0, 0.36, 1.95);
       }
 
-      /* --- 毎フレーム更新ループ --- */
+      /* --- 毎フレーム更新ループ（Fire HD 8向け省負荷・GCゼロ設計） --- */
       function animate(now) {
         rafId = requestAnimationFrame(animate);
         if (document.visibilityState === 'hidden') {
           lastTime = now;
           return;
+        }
+        // きせかえ・ずかん画面の背後（backdrop）は約15fpsに間引いてUI操作を爆速化
+        if (mode === 'backdrop') {
+          if (now - lastBackdropFrame < 66) return;
+          lastBackdropFrame = now;
         }
         const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
         lastTime = now;
@@ -5021,15 +5081,15 @@
           }
         }
 
-        // カメラ演出（ゴール時ズーム＆背景モードのゆるやかなパン）
-        const desiredPos = camPosTarget.clone();
+        // カメラ演出（再利用ベクトルで毎フレームのGCアロケーションをゼロ化）
+        desiredCamPos.copy(camPosTarget);
         if (mode === 'backdrop') {
-          desiredPos.x = Math.sin(clockTime * 0.28) * 3.2;
+          desiredCamPos.x = Math.sin(clockTime * 0.28) * 3.2;
         } else if (camZoomTimer > 0) {
           camZoomTimer = Math.max(0, camZoomTimer - dt);
-          desiredPos.lerp(camLookTarget, 0.16);
+          desiredCamPos.lerp(camLookTarget, 0.16);
         }
-        camera.position.lerp(desiredPos, Math.min(1, dt * 5.5));
+        camera.position.lerp(desiredCamPos, Math.min(1, dt * 5.5));
         camLookCurrent.lerp(camLookTarget, Math.min(1, dt * 6.5));
         camera.lookAt(camLookCurrent);
 
@@ -5172,10 +5232,13 @@
         const canvas = document.getElementById('canvas-3d');
         if (!canvas) return false;
 
+        // タブレット／モバイル（Fire HD 8等）ではアンチエイリアスOFF＆ピクセル比1.0にしてGPU負荷を大幅削減
+        const isMobileGPU = (navigator.maxTouchPoints > 0) || (window.innerWidth <= 1024);
+
         try {
           renderer = new THREE.WebGLRenderer({
             canvas,
-            antialias: true,
+            antialias: !isMobileGPU,
             alpha: false,
             powerPreference: 'high-performance'
           });
@@ -5184,7 +5247,7 @@
           return false;
         }
 
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setPixelRatio(isMobileGPU ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));
         renderer.setSize(window.innerWidth, window.innerHeight, false);
         renderer.outputEncoding = THREE.sRGBEncoding;
 
@@ -5196,6 +5259,7 @@
         camPosTarget = new THREE.Vector3(0, 2.35, 6.8);
         camLookTarget = new THREE.Vector3(0, 1.05, 0);
         camLookCurrent = new THREE.Vector3(0, 1.05, 0);
+        desiredCamPos = new THREE.Vector3(0, 2.35, 6.8);
 
         // トゥーン調の明るく自然な3点ライティング（肌と白ボールが緑被りせず綺麗に発色）
         scene.add(new THREE.HemisphereLight(0xffffff, 0xfff0dd, 0.86));
@@ -5215,17 +5279,18 @@
         buildLiftingRings();
         buildParticles();
 
-        // 主人公・キーパー・味方3人・装備ボールを構築
-        hero = createChibiCharacter(getEquippedUniform(), getEquippedSpike(), '10', 0, false);
+        // 主人公・キーパー・味方3人（主人公とおそろいの装備ユニフォーム＆スパイク）・装備ボールを構築
+        const initUniform = getEquippedUniform();
+        const initSpike = getEquippedSpike();
+        hero = createChibiCharacter(initUniform, initSpike, '10', 0, false);
         scene.add(hero.root);
 
         keeper = createChibiCharacter(ITEMS.uniform[0], ITEMS.spike[1], '1', 0, true);
         keeper.root.visible = false;
         scene.add(keeper.root);
 
-        const mateUniform = { id: 'mate', main: '#38bdf8', sub: '#ffffff', shorts: '#0369a1' };
         teammates = [0, 1, 2].map(i => {
-          const m = createChibiCharacter(mateUniform, ITEMS.spike[0], String(i + 7), i + 1, false);
+          const m = createChibiCharacter(initUniform, initSpike, String(i + 7), i + 1, false);
           m.root.visible = false;
           scene.add(m.root);
           return m;
