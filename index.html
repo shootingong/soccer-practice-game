@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>めざせ！サッカーせんしゅ 〜きょうのれんしゅう〜</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;900&display=swap" rel="stylesheet">
   <style>
     * {
@@ -26,30 +27,70 @@
       background-color: #15803d;
     }
 
-    /* サッカー芝生のストライプ背景 */
+    /* サッカー芝生ベースの背景色（スタジアムSVGと組み合わせる） */
     .pitch-bg {
-      background-image: repeating-linear-gradient(
-        0deg,
-        #22c55e 0px,
-        #22c55e 48px,
-        #16a34a 48px,
-        #16a34a 96px
-      );
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 30%, #22c55e 30%, #15803d 100%);
     }
 
-    /* ぷっくり立体ボタン */
+    /* ぷっくりアニメ調 立体ボタン（上部にツヤハイライト付き） */
     .game-btn {
+      position: relative;
+      overflow: hidden;
       transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
-      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.28), inset 0 3px 0 rgba(255, 255, 255, 0.45);
+    }
+    .game-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 6%;
+      right: 6%;
+      height: 40%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 100%);
+      border-radius: 999px;
+      pointer-events: none;
     }
     .game-btn:active:not(:disabled) {
       transform: translateY(4px);
-      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.3);
     }
     .game-btn:disabled {
       opacity: 0.6;
       filter: grayscale(0.3);
       cursor: not-allowed;
+    }
+
+    /* アニメ調タイトルロゴの縁取り＆立体影 */
+    .anime-title-text {
+      -webkit-text-stroke: 2px #065f46;
+      paint-order: stroke fill;
+      text-shadow: 0 5px 0 #064e3b, 0 9px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    /* ぷっくりアニメカード */
+    .anime-card {
+      box-shadow: 0 8px 0 rgba(15, 23, 42, 0.16), 0 12px 24px rgba(15, 23, 42, 0.14);
+    }
+
+    /* ゴール枠の立体ポスト＆ネット模様 */
+    .anime-goal-frame {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(15, 23, 42, 0.32) 0%, rgba(6, 78, 59, 0.58) 100%);
+      box-shadow:
+        inset 0 10px 24px rgba(0, 0, 0, 0.4),
+        0 8px 0 rgba(15, 23, 42, 0.25),
+        0 0 0 4px #cbd5e1;
+    }
+    .anime-goal-net {
+      background-image:
+        linear-gradient(45deg, rgba(255, 255, 255, 0.22) 1px, transparent 1px),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    /* 飛ぶボールの必殺スピードオーラ */
+    .ball-trail-active {
+      filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.95)) drop-shadow(0 12px 10px rgba(249, 115, 22, 0.55));
     }
 
     /* アニメーション */
@@ -215,6 +256,61 @@
       animation: ballPerfectGlow 0.45s ease-in-out infinite;
     }
 
+    /* アニメ風：正解・ゴール時の放射状集中線（超軽量CSS） */
+    @keyframes comicBurst {
+      0% { transform: scale(0.35) rotate(0deg); opacity: 0; }
+      25% { opacity: 0.72; }
+      100% { transform: scale(1.45) rotate(14deg); opacity: 0; }
+    }
+    .fx-comic-burst {
+      position: absolute;
+      inset: -25%;
+      pointer-events: none;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(254, 240, 138, 0.52) 0deg 4deg,
+        transparent 4deg 14deg
+      );
+      -webkit-mask-image: radial-gradient(circle, transparent 18%, black 56%);
+      mask-image: radial-gradient(circle, transparent 18%, black 56%);
+      animation: comicBurst 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* アニメ風：ヒット衝撃波リング */
+    @keyframes impactRing {
+      0% { transform: translate(-50%, -50%) scale(0.25); opacity: 0.95; border-width: 10px; }
+      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; border-width: 2px; }
+    }
+    .fx-impact-ring {
+      position: absolute;
+      width: 96px;
+      height: 96px;
+      border-radius: 9999px;
+      border-style: solid;
+      border-color: #fde047;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.9);
+      pointer-events: none;
+      animation: impactRing 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* キラキラ点滅（ホーム・スタジアム演出用） */
+    @keyframes twinkleStar {
+      0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.65; }
+      50% { transform: scale(1.22) rotate(18deg); opacity: 1; }
+    }
+    .animate-twinkle {
+      animation: twinkleStar 1.8s ease-in-out infinite;
+    }
+
+    /* 雲のゆるやかな移動 */
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(14px); }
+    }
+    .animate-cloud {
+      animation: cloudDrift 9s ease-in-out infinite;
+    }
+
     /* クールダウン表示用バー */
     .cooldown-overlay {
       pointer-events: none;
@@ -241,12 +337,234 @@
         gap: 0.75rem !important;
       }
     }
+
+    /* ==================== 3Dモード有効時のUIレイヤー調整 ==================== */
+    /* 3Dが正常起動したら2D背景SVGを隠してWebGLキャンバスを全面表示 */
+    body.mode-3d #stadium-bg {
+      display: none;
+    }
+    body.mode-3d #canvas-3d {
+      display: block;
+    }
+    /* 3Dモード時、2Dキャラ・2Dゴール等の重複要素だけを非表示（オフライン時は自動で2D表示） */
+    body.mode-3d .only-2d {
+      display: none !important;
+    }
+    /* 3Dモード時のホーム画面中央：3D主人公が見える透明タップステージ */
+    body.mode-3d #home-stage-box {
+      background: transparent !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      min-height: 220px;
+      min-width: 240px;
+      cursor: pointer;
+    }
+    /* 3Dモード時のPKエリア：後ろの3Dゴール・キーパー・蹴る人が見えるように透過 */
+    body.mode-3d #pk-goal-frame {
+      background: transparent !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+    }
+    /* 3Dモード時のリフティングエリア：透明フレームにして3D選手＆ボールをクリアに表示 */
+    body.mode-3d #lift-area {
+      background: transparent !important;
+      border-color: rgba(255, 255, 255, 0.45) !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+    }
+    /* 3Dモード時のシュート的オーバーレイ用 */
+    .shoot-target-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+    }
   </style>
 </head>
-<body class="w-screen h-[100dvh] overflow-hidden pitch-bg text-slate-800 flex flex-col">
+<body class="w-screen h-[100dvh] overflow-hidden pitch-bg text-slate-800 flex flex-col relative">
+
+  <!-- ==================== 共通SVGグラデーション定義（ID衝突防止のため一括管理） ==================== -->
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">
+    <defs>
+      <!-- キャラクター肌・髪・光沢 -->
+      <linearGradient id="grad-skin" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ffebd2"/>
+        <stop offset="72%" stop-color="#ffd4a8"/>
+        <stop offset="100%" stop-color="#f6ba86"/>
+      </linearGradient>
+      <linearGradient id="grad-hair-main" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#573b2c"/>
+        <stop offset="60%" stop-color="#3b261c"/>
+        <stop offset="100%" stop-color="#23150f"/>
+      </linearGradient>
+      <linearGradient id="grad-hair-mate1" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#7c4a21"/>
+        <stop offset="100%" stop-color="#45240e"/>
+      </linearGradient>
+      <linearGradient id="grad-hair-mate2" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#334155"/>
+        <stop offset="100%" stop-color="#0f172a"/>
+      </linearGradient>
+      <linearGradient id="grad-hair-mate3" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#b45309"/>
+        <stop offset="100%" stop-color="#78350f"/>
+      </linearGradient>
+      <linearGradient id="grad-keeper-cap" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#1e293b"/>
+        <stop offset="100%" stop-color="#020617"/>
+      </linearGradient>
+      <linearGradient id="grad-keeper-jersey" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#fb923c"/>
+        <stop offset="55%" stop-color="#f97316"/>
+        <stop offset="100%" stop-color="#c2410c"/>
+      </linearGradient>
+      <linearGradient id="grad-glove" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fef9c3"/>
+        <stop offset="60%" stop-color="#fde047"/>
+        <stop offset="100%" stop-color="#eab308"/>
+      </linearGradient>
+      <!-- レインボーユニフォーム -->
+      <linearGradient id="grad-rainbow" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fb7185"/>
+        <stop offset="25%" stop-color="#facc15"/>
+        <stop offset="55%" stop-color="#4ade80"/>
+        <stop offset="80%" stop-color="#38bdf8"/>
+        <stop offset="100%" stop-color="#a855f7"/>
+      </linearGradient>
+      <!-- ボール立体シェード・レア柄 -->
+      <radialGradient id="grad-ball-shade" cx="32%" cy="28%" r="72%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.48"/>
+        <stop offset="48%" stop-color="#ffffff" stop-opacity="0"/>
+        <stop offset="82%" stop-color="#0f172a" stop-opacity="0.16"/>
+        <stop offset="100%" stop-color="#0f172a" stop-opacity="0.34"/>
+      </radialGradient>
+      <linearGradient id="ball-rb" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f43f5e"/>
+        <stop offset="28%" stop-color="#facc15"/>
+        <stop offset="56%" stop-color="#22c55e"/>
+        <stop offset="80%" stop-color="#38bdf8"/>
+        <stop offset="100%" stop-color="#a855f7"/>
+      </linearGradient>
+      <radialGradient id="ball-gold-grad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fef9c3"/>
+        <stop offset="42%" stop-color="#facc15"/>
+        <stop offset="82%" stop-color="#ca8a04"/>
+        <stop offset="100%" stop-color="#854d0e"/>
+      </radialGradient>
+      <radialGradient id="ball-fire-grad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="45%" stop-color="#fb923c"/>
+        <stop offset="85%" stop-color="#dc2626"/>
+        <stop offset="100%" stop-color="#991b1b"/>
+      </radialGradient>
+      <radialGradient id="ball-galaxy-grad" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#4f46e5"/>
+        <stop offset="50%" stop-color="#312e81"/>
+        <stop offset="100%" stop-color="#0f172a"/>
+      </radialGradient>
+      <linearGradient id="grad-cone-body" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#fb923c"/>
+        <stop offset="45%" stop-color="#f97316"/>
+        <stop offset="100%" stop-color="#c2410c"/>
+      </linearGradient>
+      <!-- スタジアム背景用 -->
+      <linearGradient id="stadium-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#0ea5e9"/>
+        <stop offset="55%" stop-color="#7dd3fc"/>
+        <stop offset="100%" stop-color="#e0f2fe"/>
+      </linearGradient>
+      <linearGradient id="stadium-stand" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#1e40af"/>
+        <stop offset="100%" stop-color="#1e3a8a"/>
+      </linearGradient>
+      <linearGradient id="stadium-grass-a" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#4ade80"/>
+        <stop offset="100%" stop-color="#16a34a"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- ==================== 本格3D（Three.js）描画キャンバス（全画面共有・軽量最適化） ==================== -->
+  <canvas id="canvas-3d" class="hidden fixed inset-0 w-full h-full z-0" aria-hidden="true"></canvas>
+
+  <!-- ==================== アニメ調スタジアム背景レイヤー（2Dフォールバック用） ==================== -->
+  <div id="stadium-bg" aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+    <svg viewBox="0 0 800 1280" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+      <!-- 青空 -->
+      <rect x="0" y="0" width="800" height="390" fill="url(#stadium-sky)"/>
+      <!-- 太陽とやさしい光線 -->
+      <circle cx="675" cy="95" r="56" fill="#fef08a" opacity="0.45"/>
+      <circle cx="675" cy="95" r="36" fill="#fde047" opacity="0.88"/>
+      <!-- ふわふわアニメ入道雲 -->
+      <g class="animate-cloud">
+        <path d="M40 165 Q52 126 92 130 Q114 96 158 110 Q196 108 208 144 Q234 150 230 175 L40 175 Z" fill="#ffffff" opacity="0.92"/>
+        <path d="M52 175 Q140 165 224 175 Z" fill="#bae6fd" opacity="0.7"/>
+        <path d="M510 190 Q522 156 558 160 Q580 132 618 148 Q648 148 656 178 Q678 182 674 198 L510 198 Z" fill="#ffffff" opacity="0.88"/>
+      </g>
+      <!-- 両サイドのスタジアム照明タワー -->
+      <g opacity="0.92">
+        <rect x="74" y="138" width="12" height="145" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+        <rect x="44" y="106" width="72" height="38" rx="8" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
+        <circle cx="60" cy="120" r="6" fill="#fef08a"/><circle cx="80" cy="120" r="6" fill="#fef08a"/><circle cx="100" cy="120" r="6" fill="#fef08a"/>
+        <circle cx="60" cy="134" r="5" fill="#ffffff"/><circle cx="80" cy="134" r="5" fill="#ffffff"/><circle cx="100" cy="134" r="5" fill="#ffffff"/>
+        <rect x="714" y="138" width="12" height="145" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+        <rect x="684" y="106" width="72" height="38" rx="8" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
+        <circle cx="700" cy="120" r="6" fill="#fef08a"/><circle cx="720" cy="120" r="6" fill="#fef08a"/><circle cx="740" cy="120" r="6" fill="#fef08a"/>
+        <circle cx="700" cy="134" r="5" fill="#ffffff"/><circle cx="720" cy="134" r="5" fill="#ffffff"/><circle cx="740" cy="134" r="5" fill="#ffffff"/>
+      </g>
+      <!-- スタジアム屋根＆観客スタンド -->
+      <path d="M-20 265 Q400 205 820 265 L820 365 L-20 365 Z" fill="url(#stadium-stand)"/>
+      <path d="M-20 265 Q400 205 820 265 L820 284 Q400 226 -20 284 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+      <!-- スタンドの応援フラッグ＆カラフル観客シルエット -->
+      <g opacity="0.85">
+        <circle cx="65" cy="306" r="7" fill="#facc15"/><circle cx="92" cy="302" r="7" fill="#fb7185"/><circle cx="122" cy="308" r="7" fill="#38bdf8"/>
+        <circle cx="155" cy="296" r="7" fill="#ffffff"/><circle cx="188" cy="304" r="7" fill="#facc15"/><circle cx="222" cy="298" r="7" fill="#4ade80"/>
+        <circle cx="260" cy="292" r="7" fill="#fb7185"/><circle cx="298" cy="296" r="7" fill="#ffffff"/><circle cx="335" cy="288" r="7" fill="#38bdf8"/>
+        <circle cx="375" cy="292" r="7" fill="#facc15"/><circle cx="418" cy="290" r="7" fill="#fb7185"/><circle cx="458" cy="294" r="7" fill="#ffffff"/>
+        <circle cx="496" cy="290" r="7" fill="#4ade80"/><circle cx="534" cy="296" r="7" fill="#38bdf8"/><circle cx="574" cy="298" r="7" fill="#facc15"/>
+        <circle cx="614" cy="304" r="7" fill="#fb7185"/><circle cx="654" cy="298" r="7" fill="#ffffff"/><circle cx="694" cy="306" r="7" fill="#38bdf8"/>
+        <circle cx="734" cy="304" r="7" fill="#facc15"/>
+        <!-- 応援ガーランド -->
+        <polygon points="140,262 162,258 152,278" fill="#facc15"/>
+        <polygon points="210,254 232,251 222,271" fill="#fb7185"/>
+        <polygon points="285,247 307,246 296,266" fill="#38bdf8"/>
+        <polygon points="495,246 517,247 506,266" fill="#4ade80"/>
+        <polygon points="570,251 592,254 580,272" fill="#facc15"/>
+        <polygon points="642,258 664,262 652,279" fill="#fb7185"/>
+      </g>
+      <!-- ピッチ奥のカラフルフェンス看板 -->
+      <rect x="0" y="346" width="800" height="24" fill="#ffffff"/>
+      <rect x="0" y="346" width="160" height="24" fill="#2563eb"/>
+      <rect x="160" y="346" width="160" height="24" fill="#f59e0b"/>
+      <rect x="320" y="346" width="160" height="24" fill="#10b981"/>
+      <rect x="480" y="346" width="160" height="24" fill="#ef4444"/>
+      <rect x="640" y="346" width="160" height="24" fill="#2563eb"/>
+      <line x1="0" y1="346" x2="800" y2="346" stroke="#ffffff" stroke-width="3"/>
+      <line x1="0" y1="370" x2="800" y2="370" stroke="#065f46" stroke-width="3"/>
+
+      <!-- 芝生ピッチ本体（鮮やかなストライプ） -->
+      <rect x="0" y="370" width="800" height="910" fill="#22c55e"/>
+      <rect x="0" y="370" width="800" height="82" fill="#16a34a" opacity="0.65"/>
+      <rect x="0" y="534" width="800" height="90" fill="#16a34a" opacity="0.65"/>
+      <rect x="0" y="714" width="800" height="98" fill="#16a34a" opacity="0.65"/>
+      <rect x="0" y="910" width="800" height="106" fill="#16a34a" opacity="0.65"/>
+      <rect x="0" y="1120" width="800" height="110" fill="#16a34a" opacity="0.65"/>
+
+      <!-- 白いピッチライン（ペナルティエリア＆センターサークル） -->
+      <g fill="none" stroke="#ffffff" stroke-width="6" opacity="0.48">
+        <line x1="30" y1="388" x2="770" y2="388"/>
+        <line x1="30" y1="388" x2="-40" y2="1280"/>
+        <line x1="770" y1="388" x2="840" y2="1280"/>
+        <rect x="190" y="388" width="420" height="145" rx="4"/>
+        <path d="M315 533 Q400 582 485 533"/>
+        <line x1="0" y1="860" x2="800" y2="860"/>
+        <ellipse cx="400" cy="860" rx="140" ry="72"/>
+        <circle cx="400" cy="860" r="8" fill="#ffffff"/>
+      </g>
+    </svg>
+  </div>
 
   <!-- ==================== 共通ヘッダー ==================== -->
-  <header id="app-header" class="w-full px-2.5 sm:px-3 py-2 bg-emerald-800/90 text-white flex items-center justify-between gap-1.5 shadow-md z-30 shrink-0">
+  <header id="app-header" class="relative w-full px-2.5 sm:px-3 py-2 bg-gradient-to-b from-emerald-700 to-emerald-800/95 text-white flex items-center justify-between gap-1.5 shadow-lg border-b-2 border-emerald-400/50 z-30 shrink-0">
     <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
       <button id="btn-back-home" onclick="confirmReturnHome()" class="hidden game-btn bg-white text-emerald-800 font-black px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 shrink-0">
         🏠 ホーム
@@ -282,20 +600,20 @@
   </header>
 
   <!-- ==================== メインコンテンツ領域 ==================== -->
-  <main id="app-main" class="flex-1 w-full relative overflow-hidden flex flex-col">
+  <main id="app-main" class="flex-1 w-full relative z-10 overflow-hidden flex flex-col">
 
     <!-- 1. ホーム画面 -->
     <section id="screen-home" class="w-full h-full flex flex-col items-center justify-between p-4 sm:p-6 overflow-hidden">
       <!-- ステータスバー -->
       <div class="w-full max-w-xl flex justify-center gap-3 sm:gap-5 pt-1">
-        <div class="flex-1 bg-white/95 px-3 py-2.5 rounded-2xl shadow-md border-2 border-yellow-400 flex items-center justify-center gap-2">
+        <div class="anime-card flex-1 bg-white/95 px-3 py-2.5 rounded-2xl border-3 border-yellow-400 flex items-center justify-center gap-2">
           <span class="text-2xl sm:text-3xl">⭐</span>
           <div>
             <div class="text-xs font-bold text-slate-500">あつめた スター</div>
             <div id="home-stars" class="text-xl sm:text-2xl font-black text-amber-600 leading-none">0</div>
           </div>
         </div>
-        <div class="flex-1 bg-white/95 px-3 py-2.5 rounded-2xl shadow-md border-2 border-sky-400 flex items-center justify-center gap-2">
+        <div class="anime-card flex-1 bg-white/95 px-3 py-2.5 rounded-2xl border-3 border-sky-400 flex items-center justify-center gap-2">
           <span class="text-2xl sm:text-3xl">🏆</span>
           <div>
             <div class="text-xs font-bold text-slate-500">クリア かいすう</div>
@@ -304,14 +622,25 @@
         </div>
       </div>
 
-      <!-- 中央：タイトル＆キャラクター -->
+      <!-- 中央：アニメロゴ風タイトル＆キャラクターステージ -->
       <div class="flex-1 flex flex-col items-center justify-center my-2 min-h-0">
-        <h1 class="text-3xl sm:text-4xl font-black text-white drop-shadow-[0_4px_0_rgba(6,78,59,0.9)] text-center mb-4">
+        <div class="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-emerald-950 font-black text-xs sm:text-sm px-4 py-1 rounded-full border-2 border-white shadow-md mb-1.5">
+          <span>✨</span>
+          <span>めざせ！サッカーせんしゅ</span>
+          <span>✨</span>
+        </div>
+        <h1 class="anime-title-text text-3xl sm:text-5xl font-black text-white text-center mb-3 tracking-wide">
           きょうの れんしゅう！
         </h1>
-        <div class="relative flex items-end justify-center bg-white/25 backdrop-blur-sm rounded-3xl px-10 py-5 border-4 border-white/60 shadow-xl">
-          <div id="home-player-svg" class="w-36 h-40 sm:w-44 sm:h-48 animate-float"></div>
-          <div id="home-ball-svg" class="w-14 h-14 sm:w-18 sm:h-18 -ml-2 mb-1"></div>
+        <div id="home-stage-box" onclick="onTapHome3D()" class="relative flex items-end justify-center bg-gradient-to-b from-white/45 via-white/25 to-emerald-600/35 backdrop-blur-sm rounded-[2rem] px-10 py-4 border-4 border-white/85 shadow-2xl">
+          <!-- キラキラ星アクセント -->
+          <span class="only-2d pointer-events-none absolute -top-3 -left-3 text-2xl sm:text-3xl animate-twinkle">⭐</span>
+          <span class="only-2d pointer-events-none absolute -top-2 -right-3 text-xl sm:text-2xl animate-twinkle" style="animation-delay: 0.6s;">✨</span>
+          <span class="only-2d pointer-events-none absolute bottom-3 -right-3 text-lg sm:text-xl animate-twinkle" style="animation-delay: 1.1s;">🌟</span>
+          <!-- 芝生ステージスポット -->
+          <div class="only-2d pointer-events-none absolute bottom-3 inset-x-6 h-7 rounded-full bg-emerald-900/25 blur-[1px]"></div>
+          <div id="home-player-svg" class="only-2d relative z-10 w-36 h-40 sm:w-44 sm:h-48 animate-float"></div>
+          <div id="home-ball-svg" class="only-2d relative z-10 w-14 h-14 sm:w-20 sm:h-20 -ml-3 mb-1"></div>
         </div>
       </div>
 
@@ -416,38 +745,40 @@
       </div>
 
       <!-- PKゴールエリア -->
-      <div class="flex-1 w-full max-w-3xl relative flex flex-col items-center justify-center my-2 min-h-0">
-        <!-- ゴール枠 -->
-        <div id="pk-goal-frame" class="relative w-full max-w-2xl h-44 sm:h-56 bg-emerald-900/40 border-t-8 border-x-8 border-white rounded-t-2xl flex items-end justify-center overflow-hidden shadow-inner">
+      <div class="flex-1 w-full max-w-3xl relative flex flex-col items-center justify-between my-2 min-h-0">
+        <!-- ゴール枠（3Dモード時は透明、2D時は立体ポスト＋斜めアニメネット） -->
+        <div id="pk-goal-frame" class="anime-goal-frame relative w-full max-w-2xl flex-1 max-h-64 border-t-[10px] border-x-[10px] border-white rounded-t-3xl flex items-end justify-center overflow-hidden">
           <!-- ネット模様 -->
-          <div class="absolute inset-0 opacity-25" style="background-image: linear-gradient(white 1px, transparent 1px), linear-gradient(90deg, white 1px, transparent 1px); background-size: 20px 20px;"></div>
+          <div class="only-2d anime-goal-net absolute inset-0 pointer-events-none"></div>
+          <!-- ゴール奥の芝生ライン -->
+          <div class="only-2d pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-emerald-700/45 border-t-2 border-white/70"></div>
           <!-- キーパー -->
-          <div id="pk-keeper" class="relative z-10 w-24 h-28 sm:w-28 sm:h-32 transition-all duration-500 ease-out mb-1">
+          <div id="pk-keeper" class="only-2d relative z-10 w-24 h-28 sm:w-32 sm:h-36 transition-all duration-500 ease-out mb-1">
             <!-- SVGキーパー -->
           </div>
           <!-- PK結果メッセージ -->
-          <div id="pk-msg" class="hidden absolute inset-0 flex items-center justify-center z-20 bg-black/30">
+          <div id="pk-msg" class="hidden absolute inset-0 flex items-center justify-center z-20 bg-black/25 rounded-3xl">
             <span id="pk-msg-text" class="text-4xl sm:text-6xl font-black text-yellow-300 drop-shadow-[0_4px_0_rgba(0,0,0,0.8)] animate-pop">ゴール！！</span>
           </div>
         </div>
 
-        <!-- 蹴るコースボタン（ひだり・まんなか・みぎ） -->
-        <div class="w-full max-w-2xl grid grid-cols-3 gap-2 sm:gap-4 mt-3">
-          <button onclick="shootPK(0)" id="pk-btn-0" class="game-btn bg-sky-500 text-white font-black py-3 sm:py-4 rounded-2xl border-3 border-white text-lg sm:text-2xl">
-            ⬅️ ひだり
-          </button>
-          <button onclick="shootPK(1)" id="pk-btn-1" class="game-btn bg-amber-500 text-white font-black py-3 sm:py-4 rounded-2xl border-3 border-white text-lg sm:text-2xl">
-            ⬆️ まんなか
-          </button>
-          <button onclick="shootPK(2)" id="pk-btn-2" class="game-btn bg-rose-500 text-white font-black py-3 sm:py-4 rounded-2xl border-3 border-white text-lg sm:text-2xl">
-            ➡️ みぎ
-          </button>
-        </div>
-
-        <!-- 蹴る人と足元ボール（助走スペース付き） -->
-        <div class="relative flex items-end justify-center mt-2 h-24 sm:h-28 w-full max-w-md">
+        <!-- 蹴る人と足元ボール（2Dフォールバック用） -->
+        <div class="only-2d relative flex items-end justify-center mt-2 h-24 sm:h-28 w-full max-w-md">
           <div id="pk-kicker" class="w-16 h-20 sm:w-20 sm:h-24 transition-transform duration-300 ease-in-out" style="transform: translate(-52px, 18px);"></div>
           <div id="pk-ball" class="w-12 h-12 sm:w-16 sm:h-16 mb-2 transition-transform duration-500 ease-out z-30"></div>
+        </div>
+
+        <!-- 蹴るコースボタン（ひだり・まんなか・みぎ：3D視界を遮らない下部配置） -->
+        <div class="w-full max-w-2xl grid grid-cols-3 gap-2 sm:gap-4 mt-3 pb-1 shrink-0">
+          <button onclick="shootPK(0)" id="pk-btn-0" class="game-btn bg-sky-500 text-white font-black py-3.5 sm:py-4 rounded-2xl border-3 border-white text-lg sm:text-2xl">
+            ⬅️ ひだり
+          </button>
+          <button onclick="shootPK(1)" id="pk-btn-1" class="game-btn bg-amber-500 text-white font-black py-3.5 sm:py-4 rounded-2xl border-3 border-white text-lg sm:text-2xl">
+            ⬆️ まんなか
+          </button>
+          <button onclick="shootPK(2)" id="pk-btn-2" class="game-btn bg-rose-500 text-white font-black py-3.5 sm:py-4 rounded-2xl border-3 border-white text-lg sm:text-2xl">
+            ➡️ みぎ
+          </button>
         </div>
       </div>
     </section>
@@ -524,7 +855,7 @@
         <!-- 上：詳細カード（縦向きで見やすい横並び構成） -->
         <div class="bg-white/95 rounded-3xl p-3.5 sm:p-4 border-4 border-pink-400 shadow-lg flex flex-col gap-2 shrink-0">
           <div class="flex items-center gap-3">
-            <div id="dict-detail-svg" class="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center shrink-0 bg-pink-50 rounded-2xl p-1"></div>
+            <div id="dict-detail-svg" class="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center shrink-0 bg-gradient-to-b from-sky-100 to-emerald-100 rounded-2xl p-1 border-2 border-pink-200 shadow-inner"></div>
             <div class="flex-1 min-w-0">
               <div id="dict-detail-hira" class="text-sm sm:text-base font-bold text-pink-500">ぱす</div>
               <div id="dict-detail-kata" class="text-2xl sm:text-3xl font-black text-slate-800 leading-tight">パス</div>
@@ -598,13 +929,13 @@
       { kata: 'ヘディング', hira: 'へ で ぃ ん ぐ', desc: 'あたまの おでこで ボールを はじく わざだよ！', icon: 'heading', distractors: ['ベディング', 'ペッティング'] },
       { kata: 'コーナー', hira: 'こ ー な ー', desc: 'グラウンドの すみっこから ける キックだよ！', icon: 'corner', distractors: ['コーラー', 'オーナー'] },
       { kata: 'スローイン', hira: 'す ろ ー い ん', desc: 'そとに でた ボールを りょうてで あたまの うえから なげるよ！', icon: 'throwin', distractors: ['スロープ', 'ストロー'] },
-      { kata: 'オフサイド', hira: 'お ふ さ い ど', desc: 'まえに いきすぎると なる サッカーの ルールだよ！', icon: 'whistle', distractors: ['オンサイド', 'オフロード'] },
+      { kata: 'オフサイド', hira: 'お ふ さ い ど', desc: 'まえに いきすぎると なる サッカーの ルールだよ！', icon: 'offside', distractors: ['オンサイド', 'オフロード'] },
       { kata: 'ペナルティ', hira: 'ぺ な る て ぃ', desc: 'ゴールの ちかくで きまりを やぶったときの チャンスだよ！', icon: 'pk', distractors: ['ペナント', 'ベランダ'] },
-      { kata: 'インサイド', hira: 'い ん さ い ど', desc: 'あしの うちがわで やさしく せいかくに けることだよ！', icon: 'pass', distractors: ['インライン', 'オンサイド'] },
-      { kata: 'インステップ', hira: 'い ん す て っ ぷ', desc: 'くつひもの あたりで つよく ボールを けることだよ！', icon: 'shoot', distractors: ['ステップ', 'インスタ'] },
-      { kata: 'ボレー', hira: 'ぼ れ ー', desc: 'じめんに おちるまえの ボールを そのまま ける すごいわざ！', icon: 'shoot', distractors: ['バレー', 'ポレー'] },
-      { kata: 'フェイント', hira: 'ふ ぇ い ん と', desc: 'あいてを だまして ぬく うごきの ことだよ！', icon: 'dribble', distractors: ['ペイント', 'ポイント'] },
-      { kata: 'セーブ', hira: 'せ ー ぶ', desc: 'キーパーが シュートを ナイスキャッチで とめることだよ！', icon: 'keeper', distractors: ['セール', 'スープ'] },
+      { kata: 'インサイド', hira: 'い ん さ い ど', desc: 'あしの うちがわで やさしく せいかくに けることだよ！', icon: 'inside', distractors: ['インライン', 'オンサイド'] },
+      { kata: 'インステップ', hira: 'い ん す て っ ぷ', desc: 'くつひもの あたりで つよく ボールを けることだよ！', icon: 'instep', distractors: ['ステップ', 'インスタ'] },
+      { kata: 'ボレー', hira: 'ぼ れ ー', desc: 'じめんに おちるまえの ボールを そのまま ける すごいわざ！', icon: 'volley', distractors: ['バレー', 'ポレー'] },
+      { kata: 'フェイント', hira: 'ふ ぇ い ん と', desc: 'あいてを だまして ぬく うごきの ことだよ！', icon: 'feint', distractors: ['ペイント', 'ポイント'] },
+      { kata: 'セーブ', hira: 'せ ー ぶ', desc: 'キーパーが シュートを ナイスキャッチで とめることだよ！', icon: 'save', distractors: ['セール', 'スープ'] },
       { kata: 'ホイッスル', hira: 'ほ い っ す る', desc: 'しんぱんが ふく ふえのこと。ピピーッと なるよ！', icon: 'whistle', distractors: ['ホッケー', 'ホット'] },
       { kata: 'イエロー', hira: 'い え ろ ー', desc: 'きいろい カード。「きをつけてね」の あいずだよ！', icon: 'yellow', distractors: ['エロー', 'イワロー'] },
       { kata: 'レッド', hira: 'れ っ ど', desc: 'あかい カード。しあいに でられなく なっちゃうよ！', icon: 'red', distractors: ['ベッド', 'ヘッド'] }
@@ -822,7 +1153,7 @@
     }
 
     /* =========================================================================
-       3. SVG描画ヘルパー（選手・ボール・キーパー・用語イラスト）
+       3. SVG描画ヘルパー（ちびキャラ・ポップアニメ風の選手・ボール・キーパー・スパイク・用語イラスト）
        ========================================================================= */
     function getEquippedUniform() {
       return ITEMS.uniform.find(u => u.id === saveData.equipped.uniform) || ITEMS.uniform[0];
@@ -834,143 +1165,700 @@
       return ITEMS.spike.find(s => s.id === saveData.equipped.spike) || ITEMS.spike[0];
     }
 
-    function renderPlayerSVG(uniformObj = getEquippedUniform(), spikeObj = getEquippedSpike(), number = '10') {
-      const isJapan = uniformObj.id === 'u_japan';
-      const japanDetails = isJapan ? `
-        <!-- 日本代表風デザイン：襟元の赤ライン・肩の白ライン・左胸の日の丸 -->
-        <path d="M46 47 Q60 54 74 47" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
-        <line x1="34" y1="50" x2="29" y2="63" stroke="#ffffff" stroke-width="3"/>
-        <line x1="86" y1="50" x2="91" y2="63" stroke="#ffffff" stroke-width="3"/>
-        <rect x="66" y="53" width="12" height="8" rx="1.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
-        <circle cx="72" cy="57" r="2.6" fill="#dc2626"/>
-      ` : '';
+    /* 立体アニメ調スパイク単体SVG（きせかえ・リザルト用） */
+    function renderSpikeSVG(spikeObj = getEquippedSpike()) {
+      const outline = '#2b1d1a';
       return `
-        <svg viewBox="0 0 120 140" class="w-full h-full drop-shadow-md">
-          <defs>
-            <linearGradient id="grad-rainbow" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#ef4444"/>
-              <stop offset="33%" stop-color="#eab308"/>
-              <stop offset="66%" stop-color="#22c55e"/>
-              <stop offset="100%" stop-color="#3b82f6"/>
-            </linearGradient>
-          </defs>
-          <!-- 影 -->
-          <ellipse cx="60" cy="132" rx="32" ry="6" fill="rgba(0,0,0,0.2)"/>
-          <!-- 脚 -->
-          <rect x="40" y="96" width="12" height="24" rx="5" fill="#fde68a"/>
-          <rect x="68" y="96" width="12" height="24" rx="5" fill="#fde68a"/>
-          <!-- ソックス -->
-          <rect x="40" y="106" width="12" height="14" fill="${uniformObj.main === 'url(#grad-rainbow)' ? '#3b82f6' : uniformObj.main}"/>
-          <rect x="68" y="106" width="12" height="14" fill="${uniformObj.main === 'url(#grad-rainbow)' ? '#3b82f6' : uniformObj.main}"/>
-          <!-- スパイク -->
-          <path d="M36 120 Q46 116 54 120 L55 129 Q45 131 35 128 Z" fill="${spikeObj.color}" stroke="${spikeObj.accent}" stroke-width="2"/>
-          <path d="M66 120 Q74 116 84 120 L85 128 Q75 131 65 129 Z" fill="${spikeObj.color}" stroke="${spikeObj.accent}" stroke-width="2"/>
-          <!-- パンツ -->
-          <path d="M36 82 L84 82 L88 102 L64 102 L60 93 L56 102 L32 102 Z" fill="${uniformObj.shorts}"/>
-          <!-- 腕 -->
-          <path d="M34 52 L18 72 L27 79 L40 62 Z" fill="#fde68a"/>
-          <path d="M86 52 L102 72 L93 79 L80 62 Z" fill="#fde68a"/>
-          <!-- ユニフォーム胴体 -->
-          <path d="M34 48 Q60 44 86 48 L92 64 L82 67 L84 86 L36 86 L38 67 L28 64 Z" fill="${uniformObj.main}" stroke="white" stroke-width="2"/>
-          ${japanDetails}
-          <!-- 胸番号 -->
-          <text x="60" y="77" text-anchor="middle" fill="${uniformObj.sub}" font-size="18" font-weight="900" font-family="sans-serif">${number}</text>
-          <!-- 頭 -->
-          <circle cx="60" cy="28" r="21" fill="#fde68a" stroke="#f59e0b" stroke-width="1.5"/>
-          <!-- 髪の毛 -->
-          <path d="M39 25 Q42 6 60 7 Q78 6 81 25 Q72 16 60 18 Q48 16 39 25 Z" fill="#292524"/>
-          <!-- 目と笑顔 -->
-          <circle cx="52" cy="28" r="3" fill="#1e293b"/>
-          <circle cx="68" cy="28" r="3" fill="#1e293b"/>
-          <circle cx="46" cy="33" r="3" fill="#fca5a5" opacity="0.7"/>
-          <circle cx="74" cy="33" r="3" fill="#fca5a5" opacity="0.7"/>
-          <path d="M53 36 Q60 43 67 36" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+        <svg viewBox="0 0 110 72" class="w-full h-full drop-shadow-md">
+          <!-- 芝生の影 -->
+          <ellipse cx="56" cy="63" rx="40" ry="6" fill="rgba(15,23,42,0.22)"/>
+          <!-- スタッド（靴底のギザギザ） -->
+          <path d="M22 54 L26 62 L31 54 M38 55 L42 63 L47 55 M56 55 L60 63 L65 55 M74 54 L78 62 L83 54 M88 52 L91 59 L94 51"
+            fill="#334155" stroke="${outline}" stroke-width="2" stroke-linejoin="round"/>
+          <!-- 靴底ミッドソール -->
+          <path d="M16 48 Q56 53 96 46 L94 54 Q55 60 18 54 Z" fill="#ffffff" stroke="${outline}" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- スパイク本体 -->
+          <path d="M18 48 L22 22 Q26 16 34 20 Q43 26 52 24 L62 19 Q70 28 84 31 Q98 34 96 46 Q56 52 18 48 Z"
+            fill="${spikeObj.color}" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>
+          <!-- 下側のアニメ影 -->
+          <path d="M20 42 Q58 46 94 40 L95 46 Q56 52 18 48 Z" fill="#0f172a" opacity="0.16"/>
+          <!-- かかとアクセント -->
+          <path d="M20 47 L23 24 Q28 22 33 27 L31 48 Z" fill="${spikeObj.accent}" opacity="0.85"/>
+          <!-- サイドのスピードライン -->
+          <path d="M44 33 L58 45 M54 30 L68 44 M64 29 L76 42" stroke="${spikeObj.accent}" stroke-width="4" stroke-linecap="round"/>
+          <!-- 靴ひも -->
+          <path d="M56 23 L63 26 M61 27 L68 30 M66 31 L73 33" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+          <!-- つま先のツヤハイライト -->
+          <path d="M77 35 Q86 35 90 40" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.72"/>
         </svg>
       `;
     }
 
-    function renderBallSVG(ballObj = getEquippedBall()) {
-      const t = ballObj.type;
-      let bg = '#ffffff', accent = '#1e293b', extra = '';
-      if (t === 'star') {
-        bg = '#fef08a'; accent = '#eab308';
-        extra = `<polygon points="50,20 58,40 80,40 62,53 69,74 50,61 31,74 38,53 20,40 42,40" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>`;
-      } else if (t === 'fire') {
-        bg = '#fed7aa'; accent = '#ea580c';
-        extra = `<path d="M50 18 Q70 35 65 55 Q75 65 50 82 Q25 65 35 55 Q30 35 50 18 Z" fill="#ef4444"/><path d="M50 35 Q60 48 56 60 Q50 70 44 60 Q40 48 50 35 Z" fill="#facc15"/>`;
-      } else if (t === 'rainbow') {
-        bg = 'url(#ball-rb)'; accent = '#ffffff';
-        extra = `<circle cx="50" cy="50" r="16" fill="white" opacity="0.85"/>`;
-      } else if (t === 'gold') {
-        bg = '#facc15'; accent = '#a16207';
-        extra = `<polygon points="50,28 65,42 59,62 41,62 35,42" fill="#fef08a" stroke="#a16207" stroke-width="3"/>`;
-      } else if (t === 'galaxy') {
-        bg = '#1e1b4b'; accent = '#a855f7';
-        extra = `<circle cx="35" cy="35" r="4" fill="#fde047"/><circle cx="68" cy="40" r="3" fill="#38bdf8"/><circle cx="52" cy="65" r="5" fill="#f472b6"/><path d="M22 55 Q50 30 78 48" fill="none" stroke="#c084fc" stroke-width="4" stroke-linecap="round"/>`;
+    /* ちびキャラ・ポップアニメ風サッカー選手SVG（2.2頭身・アニメ塗り・味方バリエーション対応） */
+    function renderPlayerSVG(uniformObj = getEquippedUniform(), spikeObj = getEquippedSpike(), number = '10', variant = 0) {
+      const outline = '#2b1d1a';
+      const isJapan = uniformObj.id === 'u_japan';
+      const isRainbow = uniformObj.id === 'u_rainbow';
+      const isBlack = uniformObj.id === 'u_black';
+      const sockMain = isRainbow ? '#38bdf8' : uniformObj.main;
+
+      // バリエーションごとの髪色・瞳カラー・髪型（0: 主人公、1〜3: 味方チームメイト）
+      const hairGrads = ['url(#grad-hair-main)', 'url(#grad-hair-mate1)', 'url(#grad-hair-mate2)', 'url(#grad-hair-mate3)'];
+      const eyeGlowColors = ['#38bdf8', '#4ade80', '#fb923c', '#f472b6'];
+      const hairFill = hairGrads[variant % hairGrads.length];
+      const eyeGlow = eyeGlowColors[variant % eyeGlowColors.length];
+
+      // 髪型シルエット（ちびキャラらしい元気で可愛い丸み＆はね毛）
+      let hairBack = '';
+      let hairFront = '';
+      let hairBand = '';
+      if (variant === 1) {
+        // 味方1：元気なサイドはねショート
+        hairBack = `<path d="M30 48 Q26 16 70 12 Q114 16 110 48 Q116 62 104 68 L36 68 Q24 62 30 48 Z" fill="${hairFill}" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>`;
+        hairFront = `
+          <path d="M31 49 Q34 15 70 12 Q106 15 109 49 Q99 35 88 45 Q80 31 70 46 Q59 30 50 45 Q40 35 31 49 Z" fill="${hairFill}" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M48 25 Q70 17 92 25" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.34"/>
+        `;
+      } else if (variant === 2) {
+        // 味方2：さわやかスポーツヘアバンド付き
+        hairBack = `<path d="M31 48 Q29 14 70 11 Q111 14 109 48 L104 62 L36 62 Z" fill="${hairFill}" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>`;
+        hairFront = `
+          <path d="M31 46 Q36 14 70 11 Q104 14 109 46 Q94 31 76 39 Q64 28 48 40 Q39 34 31 46 Z" fill="${hairFill}" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M50 22 Q70 16 90 22" fill="none" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" opacity="0.34"/>
+        `;
+        hairBand = `<path d="M33 36 Q70 25 107 36 L108 43 Q70 33 32 43 Z" fill="#facc15" stroke="${outline}" stroke-width="2.5"/>`;
+      } else if (variant === 3) {
+        // 味方3：ふわふわ丸みボブ風元気カット
+        hairBack = `<path d="M27 52 Q26 14 70 12 Q114 14 113 52 Q116 70 101 74 L39 74 Q24 70 27 52 Z" fill="${hairFill}" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>`;
+        hairFront = `
+          <path d="M30 49 Q34 14 70 12 Q106 14 110 49 Q96 34 83 45 Q70 33 56 46 Q43 34 30 49 Z" fill="${hairFill}" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M46 25 Q70 18 94 25" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.38"/>
+        `;
       } else {
-        // ノーマルサッカーボール
-        extra = `
-          <polygon points="50,33 65,44 59,62 41,62 35,44" fill="#1e293b"/>
-          <line x1="50" y1="33" x2="50" y2="10" stroke="#1e293b" stroke-width="3"/>
-          <line x1="65" y1="44" x2="88" y2="38" stroke="#1e293b" stroke-width="3"/>
-          <line x1="59" y1="62" x2="76" y2="82" stroke="#1e293b" stroke-width="3"/>
-          <line x1="41" y1="62" x2="24" y2="82" stroke="#1e293b" stroke-width="3"/>
-          <line x1="35" y1="44" x2="12" y2="38" stroke="#1e293b" stroke-width="3"/>
+        // 主人公：ぴょこんとはねた元気サッカー少年ヘア
+        hairBack = `<path d="M29 50 Q27 16 70 12 Q113 16 111 50 Q114 62 103 65 L37 65 Q26 62 29 50 Z" fill="${hairFill}" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>`;
+        hairFront = `
+          <path d="M30 49 Q31 18 57 14 Q65 4 75 12 Q84 4 89 15 Q110 20 110 49 Q100 35 90 46 Q81 30 70 47 Q58 31 49 46 Q39 36 30 49 Z" fill="${hairFill}" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>
+          <!-- アニメ塗り「天使の輪」ツヤハイライト -->
+          <path d="M46 26 Q62 19 74 23 M82 24 Q91 26 96 31" fill="none" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" opacity="0.38"/>
         `;
       }
+
+      // ユニフォーム固有の豪華ディテール
+      const uniformDetails = isJapan ? `
+        <!-- サムライブルー特別模様：折り紙風ブルーライン＋赤襟＋肩3本風ライン＋日の丸＆星エンブレム -->
+        <polygon points="48,96 63,84 74,98 56,112" fill="#38bdf8" opacity="0.35"/>
+        <polygon points="73,90 92,94 84,114 66,105" fill="#60a5fa" opacity="0.28"/>
+        <path d="M55 83 Q70 93 85 83" fill="none" stroke="#ef4444" stroke-width="4.2" stroke-linecap="round"/>
+        <path d="M42 87 L34 99 M47 89 L40 101" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M98 87 L106 99 M93 89 L100 101" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+        <!-- 左胸の日の丸エンブレム -->
+        <rect x="76" y="86" width="14" height="9.5" rx="2" fill="#ffffff" stroke="${outline}" stroke-width="1.3"/>
+        <circle cx="83" cy="90.8" r="2.9" fill="#dc2626"/>
+        <polygon points="83,81 84.3,83.6 87,83.6 84.8,85.2 85.7,87.5 83,86.1 80.3,87.5 81.2,85.2 79,83.6 81.7,83.6" fill="#facc15"/>
+      ` : isRainbow ? `
+        <!-- レインボーユニ：キラキラ星模様 -->
+        <path d="M55 83 Q70 92 85 83" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="54,93 56,97 60,97 57,99.5 58,103 54,101 50,103 51,99.5 48,97 52,97" fill="#ffffff" opacity="0.9"/>
+        <circle cx="86" cy="92" r="3" fill="#fef08a"/>
+      ` : isBlack ? `
+        <!-- ブラック＆ゴールド：金のVライン＆星エンブレム -->
+        <path d="M46 88 L70 97 L94 88" fill="none" stroke="#facc15" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M55 83 Q70 92 85 83" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="85,86 86.8,89.6 90.5,89.6 87.6,91.8 88.7,95 85,93.2 81.3,95 82.4,91.8 79.5,89.6 83.2,89.6" fill="#facc15"/>
+      ` : `
+        <!-- 通常ユニフォーム：白襟・袖ライン・星バッジ -->
+        <path d="M55 83 Q70 92 85 83" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+        <path d="M43 87 L36 101" stroke="${uniformObj.sub}" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+        <path d="M97 87 L104 101" stroke="${uniformObj.sub}" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+        <circle cx="83" cy="94" r="5" fill="${uniformObj.sub}" opacity="0.9"/>
+        <circle cx="83" cy="94" r="2.2" fill="${uniformObj.main}"/>
+      `;
+
+      // サムライブルー時は背後にさりげないキラキラ星
+      const specialSparkle = isJapan ? `
+        <g opacity="0.9">
+          <path d="M18 32 L21 25 L24 32 L31 35 L24 38 L21 45 L18 38 L11 35 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.2"/>
+          <path d="M118 26 L120 21 L122 26 L127 28 L122 30 L120 35 L118 30 L113 28 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1"/>
+        </g>
+      ` : '';
+
       return `
-        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow">
-          <defs>
-            <linearGradient id="ball-rb" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#f43f5e"/>
-              <stop offset="33%" stop-color="#facc15"/>
-              <stop offset="66%" stop-color="#22c55e"/>
-              <stop offset="100%" stop-color="#3b82f6"/>
-            </linearGradient>
-          </defs>
-          <circle cx="50" cy="50" r="44" fill="${bg}" stroke="${accent}" stroke-width="5"/>
-          ${extra}
-          <ellipse cx="36" cy="28" rx="12" ry="6" fill="white" opacity="0.35" transform="rotate(-25 36 28)"/>
+        <svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-md">
+          ${specialSparkle}
+          <!-- 足元のやわらかい影 -->
+          <ellipse cx="70" cy="151" rx="36" ry="7" fill="rgba(15,23,42,0.22)"/>
+
+          <!-- 後ろ髪 -->
+          ${hairBack}
+
+          <!-- 両脚 -->
+          <rect x="49" y="122" width="14" height="22" rx="6" fill="url(#grad-skin)" stroke="${outline}" stroke-width="2.8"/>
+          <rect x="77" y="122" width="14" height="22" rx="6" fill="url(#grad-skin)" stroke="${outline}" stroke-width="2.8"/>
+
+          <!-- ハイソックス（2本ライン付き） -->
+          <path d="M49 131 L63 131 L63 144 L49 144 Z" fill="${sockMain}" stroke="${outline}" stroke-width="2.5"/>
+          <path d="M77 131 L91 131 L91 144 L77 144 Z" fill="${sockMain}" stroke="${outline}" stroke-width="2.5"/>
+          <line x1="50" y1="134.5" x2="62" y2="134.5" stroke="#ffffff" stroke-width="2"/>
+          <line x1="78" y1="134.5" x2="90" y2="134.5" stroke="#ffffff" stroke-width="2"/>
+
+          <!-- 立体アニメスパイク（左右） -->
+          <g>
+            <path d="M43 143 Q55 138 64 143 L65 151 Q53 154 41 150 Q40 146 43 143 Z" fill="${spikeObj.color}" stroke="${outline}" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M48 145 L58 145" stroke="${spikeObj.accent}" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M44 150 Q53 152 64 150" fill="none" stroke="#ffffff" stroke-width="2"/>
+            <path d="M76 143 Q85 138 97 143 Q100 146 99 150 Q87 154 75 151 Z" fill="${spikeObj.color}" stroke="${outline}" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M82 145 L92 145" stroke="${spikeObj.accent}" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M76 150 Q87 152 96 150" fill="none" stroke="#ffffff" stroke-width="2"/>
+          </g>
+
+          <!-- サッカーパンツ（丸み＋サイドライン） -->
+          <path d="M45 111 L95 111 L99 130 Q86 133 74 130 L70 122 L66 130 Q54 133 41 130 Z"
+            fill="${uniformObj.shorts}" stroke="${outline}" stroke-width="2.8" stroke-linejoin="round"/>
+          <line x1="46" y1="115" x2="43" y2="127" stroke="#ffffff" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+          <line x1="94" y1="115" x2="97" y2="127" stroke="#ffffff" stroke-width="2.2" opacity="0.7" stroke-linecap="round"/>
+
+          <!-- 元気な両腕（ぽてっと丸い手） -->
+          <path d="M43 88 Q27 95 24 107 Q23 114 31 115 Q38 115 41 107 L48 98 Z"
+            fill="url(#grad-skin)" stroke="${outline}" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M97 88 Q113 95 116 107 Q117 114 109 115 Q102 115 99 107 L92 98 Z"
+            fill="url(#grad-skin)" stroke="${outline}" stroke-width="2.8" stroke-linejoin="round"/>
+
+          <!-- ユニフォーム胴体（ちびキャラの可愛いAラインシルエット） -->
+          <path d="M44 84 Q70 79 96 84 L106 101 L94 105 L95 116 Q70 120 45 116 L46 105 L34 101 Z"
+            fill="${uniformObj.main}" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>
+          <!-- アニメ塗り：右側の立体影＆左肩ハイライト -->
+          <path d="M77 83 L96 84 L105 101 L94 105 L95 115 Q86 117 78 117 Q83 102 77 83 Z" fill="#0f172a" opacity="0.16"/>
+          <path d="M43 89 Q50 85 57 86" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+          ${uniformDetails}
+
+          <!-- 胸番号（見やすく縁取り） -->
+          <text x="69" y="112" text-anchor="middle" fill="${uniformObj.sub}" stroke="${outline}" stroke-width="2.8" paint-order="stroke fill" font-size="19" font-weight="900" font-family="'M PLUS Rounded 1c', sans-serif">${number}</text>
+
+          <!-- 首 -->
+          <rect x="63" y="74" width="14" height="12" rx="5" fill="#f6ba86" stroke="${outline}" stroke-width="2.5"/>
+
+          <!-- 左右の丸い耳 -->
+          <circle cx="31" cy="54" r="7.5" fill="url(#grad-skin)" stroke="${outline}" stroke-width="2.8"/>
+          <circle cx="109" cy="54" r="7.5" fill="url(#grad-skin)" stroke="${outline}" stroke-width="2.8"/>
+          <path d="M30 52 Q33 54 31 57" fill="none" stroke="#d99466" stroke-width="2" stroke-linecap="round"/>
+          <path d="M110 52 Q107 54 109 57" fill="none" stroke="#d99466" stroke-width="2" stroke-linecap="round"/>
+
+          <!-- ぷっくり丸顔（ちびキャラの主役！） -->
+          <path d="M33 49 Q33 17 70 17 Q107 17 107 49 Q107 79 70 81 Q33 79 33 49 Z"
+            fill="url(#grad-skin)" stroke="${outline}" stroke-width="3"/>
+          <!-- 顔の柔らかな下影 -->
+          <path d="M44 74 Q70 81 96 74 Q84 79 70 80 Q56 79 44 74 Z" fill="#e09a6c" opacity="0.45"/>
+
+          <!-- 元気な眉 -->
+          <path d="M46 42 Q53 38 60 41" fill="none" stroke="${outline}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M80 41 Q87 38 94 42" fill="none" stroke="${outline}" stroke-width="3" stroke-linecap="round"/>
+
+          <!-- 大きなキラキラアニメ瞳（左目） -->
+          <g>
+            <ellipse cx="53" cy="54" rx="7.2" ry="8.4" fill="#1e1b4b"/>
+            <ellipse cx="53" cy="57.5" rx="4.6" ry="3.8" fill="${eyeGlow}" opacity="0.85"/>
+            <circle cx="53" cy="54.2" r="3.4" fill="#0f172a"/>
+            <circle cx="50.2" cy="50.4" r="2.9" fill="#ffffff"/>
+            <circle cx="56" cy="57.5" r="1.4" fill="#ffffff"/>
+            <path d="M45 48 Q53 43.5 61 48" fill="none" stroke="${outline}" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <!-- 大きなキラキラアニメ瞳（右目） -->
+          <g>
+            <ellipse cx="87" cy="54" rx="7.2" ry="8.4" fill="#1e1b4b"/>
+            <ellipse cx="87" cy="57.5" rx="4.6" ry="3.8" fill="${eyeGlow}" opacity="0.85"/>
+            <circle cx="87" cy="54.2" r="3.4" fill="#0f172a"/>
+            <circle cx="84.2" cy="50.4" r="2.9" fill="#ffffff"/>
+            <circle cx="90" cy="57.5" r="1.4" fill="#ffffff"/>
+            <path d="M79 48 Q87 43.5 95 48" fill="none" stroke="${outline}" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+
+          <!-- ちょこんと可愛い鼻 -->
+          <path d="M69 59 Q70 61 71.5 60" fill="none" stroke="#c27a52" stroke-width="2" stroke-linecap="round"/>
+
+          <!-- ぷっくりピンクほっぺ＋白ツヤ線 -->
+          <ellipse cx="42" cy="63" rx="6.5" ry="3.8" fill="#fb7185" opacity="0.55"/>
+          <ellipse cx="98" cy="63" rx="6.5" ry="3.8" fill="#fb7185" opacity="0.55"/>
+          <line x1="40" y1="62" x2="42" y2="64" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+          <line x1="96" y1="62" x2="98" y2="64" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+
+          <!-- 元気なアニメ笑顔（白い歯＋可愛い舌） -->
+          <path d="M58 64 Q70 66 82 64 Q80 76 70 76 Q60 76 58 64 Z" fill="#be123c" stroke="${outline}" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M60 65 Q70 66.8 80 65 L79 68 Q70 69.5 61 68 Z" fill="#ffffff"/>
+          <path d="M64 73 Q70 70 76 73 Q73 75.5 70 75.5 Q67 75.5 64 73 Z" fill="#fb7185"/>
+
+          <!-- 前髪・ヘアバンド -->
+          ${hairFront}
+          ${hairBand}
         </svg>
       `;
     }
 
+    /* 豪華アニメ調サッカーボールSVG（球体立体シェード＋レアボールオーラ演出） */
+    function renderBallSVG(ballObj = getEquippedBall()) {
+      const t = ballObj.type;
+      const outline = '#1e293b';
+      let aura = '';
+      let bg = '#ffffff';
+      let strokeCol = outline;
+      let pattern = '';
+      let frontSpark = '';
+
+      if (t === 'star') {
+        bg = '#fef08a';
+        strokeCol = '#b45309';
+        aura = `
+          <g opacity="0.9">
+            <path d="M14 26 L17 19 L20 26 L27 29 L20 32 L17 39 L14 32 L7 29 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.3"/>
+            <path d="M102 22 L104 17 L106 22 L111 24 L106 26 L104 31 L102 26 L97 24 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.2"/>
+            <circle cx="104" cy="94" r="4" fill="#fef08a" stroke="#ca8a04" stroke-width="1.2"/>
+          </g>
+        `;
+        pattern = `
+          <circle cx="60" cy="60" r="34" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 5" opacity="0.7"/>
+          <polygon points="60,25 69,47 93,47 73,61 81,84 60,70 39,84 47,61 27,47 51,47"
+            fill="#f59e0b" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="60,34 65,49 80,49 68,58 72,72 60,64 48,72 52,58 40,49 55,49"
+            fill="#fef08a" opacity="0.85"/>
+        `;
+      } else if (t === 'fire') {
+        bg = 'url(#ball-fire-grad)';
+        strokeCol = '#991b1b';
+        aura = `
+          <!-- 燃え上がるアニメ調炎オーラ -->
+          <path d="M60 4 Q76 18 74 30 Q94 18 98 38 Q114 48 106 68 Q112 88 94 96 Q84 114 60 112 Q36 114 26 96 Q8 88 14 68 Q6 48 22 38 Q26 18 46 30 Q44 18 60 4 Z"
+            fill="#f97316" stroke="#dc2626" stroke-width="2" opacity="0.72"/>
+          <path d="M60 10 Q72 24 70 34 Q88 28 92 46 Q104 56 98 72 Q90 96 60 102 Q30 96 22 72 Q16 56 28 46 Q32 28 50 34 Q48 24 60 10 Z"
+            fill="#facc15" opacity="0.55"/>
+        `;
+        pattern = `
+          <path d="M60 28 Q78 44 74 64 Q82 74 60 90 Q38 74 46 64 Q42 44 60 28 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M60 42 Q70 54 66 67 Q60 76 54 67 Q50 54 60 42 Z" fill="#fef08a"/>
+        `;
+      } else if (t === 'rainbow') {
+        bg = 'url(#ball-rb)';
+        strokeCol = '#ec4899';
+        aura = `
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.9"/>
+          <path d="M16 20 L19 13 L22 20 L29 23 L22 26 L19 33 L16 26 L9 23 Z" fill="#ffffff" stroke="#ec4899" stroke-width="1.3"/>
+          <path d="M98 88 L101 81 L104 88 L111 91 L104 94 L101 101 L98 94 L91 91 Z" fill="#fef08a" stroke="#f59e0b" stroke-width="1.3"/>
+        `;
+        pattern = `
+          <path d="M60 18 L60 102 M18 60 L102 60 M30 30 L90 90 M90 30 L30 90" stroke="#ffffff" stroke-width="3" opacity="0.45"/>
+          <circle cx="60" cy="60" r="21" fill="#ffffff" opacity="0.92" stroke="#f472b6" stroke-width="2.5"/>
+          <polygon points="60,44 64,55 76,55 66,62 70,73 60,66 50,73 54,62 44,55 56,55" fill="#facc15" stroke="#eab308" stroke-width="1.5"/>
+        `;
+      } else if (t === 'gold') {
+        bg = 'url(#ball-gold-grad)';
+        strokeCol = '#854d0e';
+        pattern = `
+          <polygon points="60,36 78,49 71,71 49,71 42,49" fill="#fef08a" stroke="#a16207" stroke-width="3.2" stroke-linejoin="round"/>
+          <line x1="60" y1="36" x2="60" y2="18" stroke="#a16207" stroke-width="3"/>
+          <line x1="78" y1="49" x2="98" y2="43" stroke="#a16207" stroke-width="3"/>
+          <line x1="71" y1="71" x2="86" y2="90" stroke="#a16207" stroke-width="3"/>
+          <line x1="49" y1="71" x2="34" y2="90" stroke="#a16207" stroke-width="3"/>
+          <line x1="42" y1="49" x2="22" y2="43" stroke="#a16207" stroke-width="3"/>
+        `;
+        frontSpark = `
+          <!-- メタリック閃光 -->
+          <path d="M90 22 L94 8 L98 22 L112 26 L98 30 L94 44 L90 30 L76 26 Z" fill="#ffffff" stroke="#eab308" stroke-width="1.5"/>
+        `;
+      } else if (t === 'galaxy') {
+        bg = 'url(#ball-galaxy-grad)';
+        strokeCol = '#c084fc';
+        aura = `
+          <ellipse cx="60" cy="60" rx="54" ry="16" fill="none" stroke="#e879f9" stroke-width="5" opacity="0.65" transform="rotate(-22 60 60)"/>
+        `;
+        pattern = `
+          <path d="M25 74 Q60 40 96 52" fill="none" stroke="#c084fc" stroke-width="6" stroke-linecap="round" opacity="0.7"/>
+          <path d="M28 46 Q62 66 94 40" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+          <circle cx="42" cy="40" r="4.5" fill="#fde047"/>
+          <circle cx="78" cy="44" r="3.5" fill="#38bdf8"/>
+          <circle cx="62" cy="76" r="5" fill="#f472b6"/>
+          <circle cx="44" cy="74" r="2.5" fill="#ffffff"/>
+          <circle cx="76" cy="70" r="2.5" fill="#ffffff"/>
+        `;
+        frontSpark = `
+          <path d="M18 68 Q60 88 106 46" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>
+        `;
+      } else {
+        // ノーマルサッカーボール：立体パネル＆継ぎ目
+        bg = '#ffffff';
+        strokeCol = '#1e293b';
+        pattern = `
+          <!-- 外周の黒い五角形パーツ -->
+          <polygon points="60,18 49,25 71,25" fill="#1e293b"/>
+          <polygon points="99,48 89,43 92,60" fill="#1e293b"/>
+          <polygon points="21,48 31,43 28,60" fill="#1e293b"/>
+          <polygon points="84,94 74,85 88,80" fill="#1e293b"/>
+          <polygon points="36,94 46,85 32,80" fill="#1e293b"/>
+          <!-- パネルの縫い目ライン -->
+          <line x1="60" y1="40" x2="60" y2="23" stroke="#1e293b" stroke-width="3.2"/>
+          <line x1="77" y1="52" x2="92" y2="47" stroke="#1e293b" stroke-width="3.2"/>
+          <line x1="71" y1="72" x2="80" y2="85" stroke="#1e293b" stroke-width="3.2"/>
+          <line x1="49" y1="72" x2="40" y2="85" stroke="#1e293b" stroke-width="3.2"/>
+          <line x1="43" y1="52" x2="28" y2="47" stroke="#1e293b" stroke-width="3.2"/>
+          <!-- 中央の五角形 -->
+          <polygon points="60,39 78,52 71,73 49,73 42,52" fill="#1e293b" stroke="#0f172a" stroke-width="1.5" stroke-linejoin="round"/>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+          ${aura}
+          <!-- ボール本体 -->
+          <circle cx="60" cy="60" r="42" fill="${bg}" stroke="${strokeCol}" stroke-width="4.5"/>
+          ${pattern}
+          <!-- 立体球体シェード（左上光＋右下丸影） -->
+          <circle cx="60" cy="60" r="41" fill="url(#grad-ball-shade)" pointer-events="none"/>
+          <!-- アニメ調ツヤ光沢（左上ハイライト＆右下リムライト） -->
+          <ellipse cx="44" cy="36" rx="13" ry="7" fill="#ffffff" opacity="0.52" transform="rotate(-28 44 36)"/>
+          <circle cx="34" cy="48" r="3.2" fill="#ffffff" opacity="0.45"/>
+          <path d="M72 93 Q86 88 92 75" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.32"/>
+          ${frontSpark}
+        </svg>
+      `;
+    }
+
+    /* ちびキャラ・ポップアニメ風ゴールキーパーSVG（キャップ＋どでかい立体グローブ） */
     function renderKeeperSVG() {
+      const outline = '#2b1d1a';
       return `
-        <svg viewBox="0 0 120 130" class="w-full h-full drop-shadow-lg">
-          <rect x="42" y="92" width="12" height="28" rx="5" fill="#1e293b"/>
-          <rect x="66" y="92" width="12" height="28" rx="5" fill="#1e293b"/>
-          <path d="M32 50 L88 50 L84 94 L36 94 Z" fill="#f97316" stroke="white" stroke-width="2"/>
-          <!-- グローブ付きの両腕 -->
-          <path d="M32 54 L8 38 L15 28 L38 46 Z" fill="#f97316"/>
-          <circle cx="10" cy="32" r="10" fill="#fef08a" stroke="#ea580c" stroke-width="2"/>
-          <path d="M88 54 L112 38 L105 28 L82 46 Z" fill="#f97316"/>
-          <circle cx="110" cy="32" r="10" fill="#fef08a" stroke="#ea580c" stroke-width="2"/>
-          <circle cx="60" cy="28" r="19" fill="#fde68a"/>
-          <path d="M41 24 Q60 6 79 24 Z" fill="#0f172a"/>
-          <circle cx="53" cy="28" r="2.8" fill="#0f172a"/>
-          <circle cx="67" cy="28" r="2.8" fill="#0f172a"/>
-          <path d="M54 36 Q60 40 66 36" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+        <svg viewBox="0 0 150 155" class="w-full h-full drop-shadow-lg">
+          <!-- 足元の影 -->
+          <ellipse cx="75" cy="147" rx="40" ry="7" fill="rgba(15,23,42,0.28)"/>
+
+          <!-- 脚＆黒ソックス＆スパイク -->
+          <rect x="52" y="116" width="14" height="22" rx="6" fill="#1e293b" stroke="${outline}" stroke-width="2.6"/>
+          <rect x="84" y="116" width="14" height="22" rx="6" fill="#1e293b" stroke="${outline}" stroke-width="2.6"/>
+          <line x1="53" y1="125" x2="65" y2="125" stroke="#facc15" stroke-width="2.5"/>
+          <line x1="85" y1="125" x2="97" y2="125" stroke="#facc15" stroke-width="2.5"/>
+          <path d="M46 137 Q58 133 67 137 L68 145 Q55 148 45 144 Z" fill="#f97316" stroke="${outline}" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M83 137 Q92 133 104 137 L105 144 Q95 148 82 145 Z" fill="#f97316" stroke="${outline}" stroke-width="2.6" stroke-linejoin="round"/>
+
+          <!-- GKパンツ -->
+          <path d="M48 106 L102 106 L105 123 Q90 126 79 122 L75 115 L71 122 Q60 126 45 123 Z"
+            fill="#1e293b" stroke="${outline}" stroke-width="2.8" stroke-linejoin="round"/>
+
+          <!-- 広げた両腕 -->
+          <path d="M48 83 L20 67 L28 54 L55 74 Z" fill="url(#grad-keeper-jersey)" stroke="${outline}" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M102 83 L130 67 L122 54 L95 74 Z" fill="url(#grad-keeper-jersey)" stroke="${outline}" stroke-width="2.8" stroke-linejoin="round"/>
+
+          <!-- GKユニフォーム胴体 -->
+          <path d="M46 77 Q75 72 104 77 L110 92 L100 97 L101 110 Q75 114 49 110 L50 97 L40 92 Z"
+            fill="url(#grad-keeper-jersey)" stroke="${outline}" stroke-width="3" stroke-linejoin="round"/>
+          <!-- 肩の黒ライン＆V模様＆GKエンブレム -->
+          <path d="M49 85 L75 97 L101 85" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M60 76 Q75 84 90 76" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+          <text x="75" y="106" text-anchor="middle" fill="#ffffff" stroke="${outline}" stroke-width="2.5" paint-order="stroke fill" font-size="14" font-weight="900">GK</text>
+
+          <!-- どでかい立体キーパーグローブ（左手） -->
+          <g>
+            <rect x="20" y="57" width="13" height="9" rx="3" fill="#1e293b" stroke="${outline}" stroke-width="2" transform="rotate(-32 26 61)"/>
+            <path d="M10 47 Q4 38 11 33 Q17 29 22 36 Q26 29 32 34 Q38 40 31 51 Q25 60 15 56 Q8 53 10 47 Z"
+              fill="url(#grad-glove)" stroke="${outline}" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M15 41 L21 48 M21 38 L26 45" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="15" cy="40" r="2.5" fill="#ffffff" opacity="0.7"/>
+          </g>
+          <!-- どでかい立体キーパーグローブ（右手） -->
+          <g>
+            <rect x="117" y="57" width="13" height="9" rx="3" fill="#1e293b" stroke="${outline}" stroke-width="2" transform="rotate(32 123 61)"/>
+            <path d="M140 47 Q146 38 139 33 Q133 29 128 36 Q124 29 118 34 Q112 40 119 51 Q125 60 135 56 Q142 53 140 47 Z"
+              fill="url(#grad-glove)" stroke="${outline}" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M135 41 L129 48 M129 38 L124 45" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="135" cy="40" r="2.5" fill="#ffffff" opacity="0.7"/>
+          </g>
+
+          <!-- 耳＆ぷっくり顔 -->
+          <circle cx="39" cy="49" r="6.5" fill="url(#grad-skin)" stroke="${outline}" stroke-width="2.6"/>
+          <circle cx="111" cy="49" r="6.5" fill="url(#grad-skin)" stroke="${outline}" stroke-width="2.6"/>
+          <path d="M41 46 Q41 16 75 16 Q109 16 109 46 Q109 74 75 76 Q41 74 41 46 Z"
+            fill="url(#grad-skin)" stroke="${outline}" stroke-width="3"/>
+
+          <!-- 後ろかぶりキャップ＆ツンツン前髪 -->
+          <path d="M104 28 Q126 28 124 37 Q114 39 105 37 Z" fill="#ef4444" stroke="${outline}" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M40 36 Q42 10 75 10 Q108 10 110 36 Q75 28 40 36 Z" fill="url(#grad-keeper-cap)" stroke="${outline}" stroke-width="3"/>
+          <path d="M54 20 Q75 14 96 20" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.3"/>
+          <circle cx="75" cy="23" r="5" fill="#facc15" stroke="${outline}" stroke-width="1.5"/>
+          <!-- はみ出た元気前髪 -->
+          <path d="M43 35 Q53 45 60 34 Q70 46 78 34 Q88 45 96 34 Q103 40 107 35" fill="#1e293b" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
+
+          <!-- 気合の入ったキリッと元気な目＆眉 -->
+          <path d="M51 42 L65 45" stroke="${outline}" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M99 42 L85 45" stroke="${outline}" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="59" cy="52" rx="6.2" ry="7" fill="#0f172a"/>
+          <ellipse cx="59" cy="54.8" rx="3.8" ry="2.8" fill="#fb923c" opacity="0.85"/>
+          <circle cx="56.8" cy="49" r="2.4" fill="#ffffff"/>
+          <ellipse cx="91" cy="52" rx="6.2" ry="7" fill="#0f172a"/>
+          <ellipse cx="91" cy="54.8" rx="3.8" ry="2.8" fill="#fb923c" opacity="0.85"/>
+          <circle cx="88.8" cy="49" r="2.4" fill="#ffffff"/>
+
+          <!-- ほっぺ＆ニヤリ気合の笑顔 -->
+          <ellipse cx="48" cy="60" rx="5.5" ry="3.2" fill="#fb7185" opacity="0.45"/>
+          <ellipse cx="102" cy="60" rx="5.5" ry="3.2" fill="#fb7185" opacity="0.45"/>
+          <path d="M64 62 Q75 69 86 61" fill="none" stroke="${outline}" stroke-width="3" stroke-linecap="round"/>
         </svg>
       `;
     }
 
+    /* サッカー用語ずかん20語のポップアニメ調ミニイラストSVG */
     function renderTermIconSVG(icon) {
+      const o = '#2b1d1a';
+      const miniBall = (cx, cy, r = 14) => `
+        <g>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" stroke="${o}" stroke-width="2.6"/>
+          <polygon points="${cx},${cy - r * 0.42} ${cx + r * 0.42},${cy - r * 0.1} ${cx + r * 0.26},${cy + r * 0.38} ${cx - r * 0.26},${cy + r * 0.38} ${cx - r * 0.42},${cy - r * 0.1}" fill="#1e293b"/>
+          <ellipse cx="${cx - r * 0.28}" cy="${cy - r * 0.35}" rx="${r * 0.28}" ry="${r * 0.16}" fill="#ffffff" opacity="0.65" transform="rotate(-25 ${cx - r * 0.28} ${cy - r * 0.35})"/>
+        </g>
+      `;
+      const miniHead = (cx, cy, r = 16, shirt = '#2563eb') => `
+        <g>
+          <path d="M${cx - r * 0.75} ${cy + r * 0.7} Q${cx} ${cy + r * 0.5} ${cx + r * 0.75} ${cy + r * 0.7} L${cx + r * 0.85} ${cy + r * 1.45} L${cx - r * 0.85} ${cy + r * 1.45} Z" fill="${shirt}" stroke="${o}" stroke-width="2.4" stroke-linejoin="round"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#grad-skin)" stroke="${o}" stroke-width="2.6"/>
+          <path d="M${cx - r} ${cy - r * 0.1} Q${cx - r * 0.8} ${cy - r * 1.15} ${cx} ${cy - r * 1.1} Q${cx + r * 0.8} ${cy - r * 1.15} ${cx + r} ${cy - r * 0.1} Q${cx + r * 0.4} ${cy - r * 0.55} ${cx} ${cy - r * 0.25} Q${cx - r * 0.4} ${cy - r * 0.55} ${cx - r} ${cy - r * 0.1} Z" fill="url(#grad-hair-main)" stroke="${o}" stroke-width="2.2"/>
+          <circle cx="${cx - r * 0.35}" cy="${cy + r * 0.12}" r="2.6" fill="#0f172a"/>
+          <circle cx="${cx + r * 0.35}" cy="${cy + r * 0.12}" r="2.6" fill="#0f172a"/>
+          <circle cx="${cx - r * 0.42}" cy="${cy + r * 0.04}" r="1" fill="#ffffff"/>
+          <circle cx="${cx + r * 0.28}" cy="${cy + r * 0.04}" r="1" fill="#ffffff"/>
+          <path d="M${cx - r * 0.26} ${cy + r * 0.45} Q${cx} ${cy + r * 0.72} ${cx + r * 0.26} ${cy + r * 0.45}" fill="none" stroke="${o}" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+      `;
+
       const map = {
-        pass: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="25" cy="65" r="16" fill="#fff" stroke="#1e293b" stroke-width="4"/><path d="M45 65 L82 35" stroke="#22c55e" stroke-width="8" stroke-linecap="round" stroke-dasharray="6 8"/><polygon points="88,30 70,32 80,46" fill="#22c55e"/></svg>`,
-        shoot: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="12" y="15" width="76" height="45" fill="none" stroke="#1e293b" stroke-width="6"/><circle cx="68" cy="38" r="14" fill="#f97316" stroke="#fff" stroke-width="3"/><path d="M20 82 L55 48" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/></svg>`,
-        dribble: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="30,80 42,45 54,80" fill="#f97316"/><polygon points="62,80 74,45 86,80" fill="#f97316"/><path d="M12 75 Q30 30 55 55 T90 25" fill="none" stroke="#3b82f6" stroke-width="6" stroke-linecap="round"/></svg>`,
-        trap: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="45" r="20" fill="#fff" stroke="#1e293b" stroke-width="4"/><path d="M25 75 Q50 65 75 75" stroke="#22c55e" stroke-width="8" stroke-linecap="round"/><text x="50" y="92" text-anchor="middle" font-size="16" font-weight="900" fill="#15803d">ピタッ！</text></svg>`,
+        pass: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="72" width="120" height="48" rx="12" fill="#4ade80"/>
+            ${miniHead(26, 54, 14, '#2563eb')}
+            ${miniHead(96, 46, 14, '#38bdf8')}
+            <path d="M40 88 Q64 76 78 68" fill="none" stroke="#facc15" stroke-width="7" stroke-linecap="round" stroke-dasharray="7 7"/>
+            <polygon points="86,62 69,62 77,77" fill="#facc15" stroke="${o}" stroke-width="2" stroke-linejoin="round"/>
+            ${miniBall(46, 88, 12)}
+          </svg>
+        `,
+        shoot: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="76" width="120" height="44" rx="12" fill="#4ade80"/>
+            <!-- ゴール枠 -->
+            <rect x="52" y="14" width="58" height="44" rx="4" fill="#065f46" fill-opacity="0.35" stroke="#ffffff" stroke-width="5"/>
+            <path d="M66 14 L66 58 M82 14 L82 58 M96 14 L96 58 M52 34 L110 34" stroke="#ffffff" stroke-width="1.5" opacity="0.5"/>
+            <!-- 炎のシュート軌跡 -->
+            <path d="M20 96 Q48 70 76 38" fill="none" stroke="#f97316" stroke-width="12" stroke-linecap="round" opacity="0.65"/>
+            <path d="M22 96 Q50 70 78 38" fill="none" stroke="#fde047" stroke-width="5" stroke-linecap="round"/>
+            ${miniBall(84, 36, 14)}
+            <polygon points="104,20 107,27 114,27 108,31 110,38 104,34 98,38 100,31 94,27 101,27" fill="#fde047" stroke="#ca8a04" stroke-width="1.5"/>
+          </svg>
+        `,
+        dribble: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="64" width="120" height="56" rx="12" fill="#4ade80"/>
+            <!-- ジグザグ軌跡 -->
+            <path d="M14 96 Q34 54 60 80 T106 42" fill="none" stroke="#fde047" stroke-width="6" stroke-linecap="round" stroke-dasharray="6 6"/>
+            <!-- コーン2つ -->
+            <polygon points="38,44 52,82 24,82" fill="#f97316" stroke="${o}" stroke-width="2.5" stroke-linejoin="round"/>
+            <line x1="31" y1="66" x2="45" y2="66" stroke="#ffffff" stroke-width="4"/>
+            <polygon points="82,58 96,96 68,96" fill="#f97316" stroke="${o}" stroke-width="2.5" stroke-linejoin="round"/>
+            <line x1="75" y1="80" x2="89" y2="80" stroke="#ffffff" stroke-width="4"/>
+            ${miniBall(62, 74, 13)}
+            <polygon points="110,36 96,38 105,50" fill="#fde047" stroke="${o}" stroke-width="1.8"/>
+          </svg>
+        `,
+        trap: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="80" width="120" height="40" rx="12" fill="#4ade80"/>
+            <!-- 落下矢印 -->
+            <path d="M60 12 L60 36" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+            <polygon points="60,44 50,31 70,31" fill="#38bdf8"/>
+            ${miniBall(60, 62, 16)}
+            <!-- 足でピタッと止めるスパイク -->
+            <path d="M34 86 Q60 76 88 86 L86 96 Q60 100 34 96 Z" fill="#2563eb" stroke="${o}" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M24 58 L32 62 M96 58 L88 62 M26 70 L35 70 M94 70 L85 70" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/>
+            <text x="60" y="114" text-anchor="middle" font-size="16" font-weight="900" fill="#ffffff" stroke="#065f46" stroke-width="3" paint-order="stroke fill">ピタッ！</text>
+          </svg>
+        `,
         keeper: renderKeeperSVG(),
-        goal: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="10" y="25" width="80" height="55" fill="#dcfce7" stroke="#1e293b" stroke-width="6"/><line x1="30" y1="25" x2="30" y2="80" stroke="#94a3b8" stroke-width="2"/><line x1="50" y1="25" x2="50" y2="80" stroke="#94a3b8" stroke-width="2"/><line x1="70" y1="25" x2="70" y2="80" stroke="#94a3b8" stroke-width="2"/><line x1="10" y1="50" x2="90" y2="50" stroke="#94a3b8" stroke-width="2"/></svg>`,
-        lifting: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="30" r="18" fill="#fff" stroke="#1e293b" stroke-width="4"/><path d="M50 54 L50 82" stroke="#eab308" stroke-width="6" stroke-dasharray="5 5"/><polygon points="50,48 40,62 60,62" fill="#eab308"/></svg>`,
-        heading: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="68" r="20" fill="#fde68a" stroke="#f59e0b" stroke-width="3"/><circle cx="50" cy="28" r="16" fill="#fff" stroke="#1e293b" stroke-width="4"/><path d="M35 45 L65 45" stroke="#ef4444" stroke-width="4" stroke-dasharray="4 4"/></svg>`,
-        corner: `<svg viewBox="0 0 100 100" class="w-full h-full"><line x1="25" y1="85" x2="25" y2="20" stroke="#1e293b" stroke-width="5"/><polygon points="25,20 70,32 25,45" fill="#ef4444"/><circle cx="55" cy="78" r="12" fill="#fff" stroke="#1e293b" stroke-width="3"/></svg>`,
-        throwin: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="26" r="15" fill="#fff" stroke="#1e293b" stroke-width="4"/><circle cx="50" cy="62" r="16" fill="#fde68a"/><path d="M32 55 L36 30 M68 55 L64 30" stroke="#3b82f6" stroke-width="6" stroke-linecap="round"/></svg>`,
-        whistle: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M20 55 Q20 35 45 35 L78 35 L78 50 L62 50 Q62 75 40 75 Q20 75 20 55 Z" fill="#64748b" stroke="#1e293b" stroke-width="4"/><circle cx="40" cy="56" r="6" fill="#fff"/></svg>`,
-        pk: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="15" y="15" width="70" height="40" fill="none" stroke="#1e293b" stroke-width="5"/><circle cx="50" cy="80" r="12" fill="#fff" stroke="#1e293b" stroke-width="3"/><line x1="50" y1="65" x2="50" y2="35" stroke="#ef4444" stroke-width="5" stroke-dasharray="4 4"/></svg>`,
-        yellow: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="28" y="15" width="44" height="70" rx="6" fill="#facc15" stroke="#a16207" stroke-width="4"/></svg>`,
-        red: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="28" y="15" width="44" height="70" rx="6" fill="#ef4444" stroke="#991b1b" stroke-width="4"/></svg>`
+        goal: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="82" width="120" height="38" rx="12" fill="#4ade80"/>
+            <rect x="14" y="22" width="92" height="62" rx="6" fill="#065f46" fill-opacity="0.4" stroke="#ffffff" stroke-width="7"/>
+            <path d="M32 22 L32 84 M52 22 L52 84 M72 22 L72 84 M92 22 L92 84 M14 42 L106 42 M14 64 L106 64" stroke="#ffffff" stroke-width="1.8" opacity="0.55"/>
+            ${miniBall(74, 50, 16)}
+            <polygon points="44,36 48,46 58,46 50,52 53,62 44,56 35,62 38,52 30,46 40,46" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+            <text x="60" y="109" text-anchor="middle" font-size="18" font-weight="900" fill="#fde047" stroke="${o}" stroke-width="3.5" paint-order="stroke fill">GOAL!</text>
+          </svg>
+        `,
+        lifting: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="88" width="120" height="32" rx="12" fill="#4ade80"/>
+            ${miniBall(60, 28, 15)}
+            <path d="M60 52 L60 76" stroke="#facc15" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 6"/>
+            <polygon points="60,46 49,59 71,59" fill="#facc15" stroke="${o}" stroke-width="2"/>
+            <!-- ポンポン蹴るスパイク -->
+            <path d="M36 92 Q58 76 84 86 L82 98 Q56 104 34 99 Z" fill="#f97316" stroke="${o}" stroke-width="2.8" stroke-linejoin="round"/>
+            <text x="10" y="42" font-size="14" font-weight="900" fill="#fde047" stroke="${o}" stroke-width="2.5" paint-order="stroke fill">ポン!</text>
+            <text x="88" y="56" font-size="16" font-weight="900" fill="#38bdf8" stroke="${o}" stroke-width="2.2" paint-order="stroke fill">♪</text>
+          </svg>
+        `,
+        heading: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="92" width="120" height="28" rx="12" fill="#4ade80"/>
+            ${miniHead(54, 72, 22, '#2563eb')}
+            <!-- おでこヒット衝撃エフェクト -->
+            <path d="M44 48 L56 42 L66 49 L76 41" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+            ${miniBall(74, 28, 15)}
+            <path d="M88 22 L106 16 M92 32 L108 32" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+        `,
+        corner: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="54" width="120" height="66" rx="12" fill="#22c55e"/>
+            <!-- 白線コーナーアーク -->
+            <path d="M22 108 L22 68 L110 68" fill="none" stroke="#ffffff" stroke-width="5"/>
+            <path d="M22 94 A26 26 0 0 0 48 68" fill="none" stroke="#ffffff" stroke-width="4"/>
+            <!-- コーナーフラッグ -->
+            <line x1="26" y1="96" x2="26" y2="20" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+            <path d="M26 20 L74 32 L26 46 Z" fill="#ef4444" stroke="${o}" stroke-width="2.5" stroke-linejoin="round"/>
+            ${miniBall(46, 84, 14)}
+            <path d="M62 74 Q88 52 102 28" fill="none" stroke="#fde047" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 5"/>
+            <polygon points="106,20 93,27 104,35" fill="#fde047"/>
+          </svg>
+        `,
+        throwin: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="88" width="120" height="32" rx="12" fill="#4ade80"/>
+            <!-- 頭上に上げた両腕（外枠を先に描いてアニメ輪郭に） -->
+            <path d="M33 74 Q24 50 36 33 M63 74 Q72 50 60 33" fill="none" stroke="${o}" stroke-width="13" stroke-linecap="round"/>
+            <path d="M33 74 Q24 50 36 33 M63 74 Q72 50 60 33" fill="none" stroke="url(#grad-skin)" stroke-width="8" stroke-linecap="round"/>
+            ${miniHead(48, 70, 17, '#2563eb')}
+            ${miniBall(48, 28, 15)}
+            <path d="M66 26 Q92 22 104 44" fill="none" stroke="#fde047" stroke-width="5" stroke-linecap="round" stroke-dasharray="5 5"/>
+            <polygon points="108,52 96,44 108,39" fill="#fde047"/>
+          </svg>
+        `,
+        offside: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="64" width="120" height="56" rx="12" fill="#4ade80"/>
+            <!-- オフサイドライン -->
+            <line x1="60" y1="16" x2="60" y2="112" stroke="#ef4444" stroke-width="5" stroke-dasharray="7 5"/>
+            <!-- 副審のチェックフラッグ -->
+            <line x1="20" y1="88" x2="20" y2="24" stroke="${o}" stroke-width="4" stroke-linecap="round"/>
+            <rect x="20" y="24" width="32" height="24" fill="#facc15" stroke="${o}" stroke-width="2.5"/>
+            <rect x="20" y="24" width="16" height="12" fill="#f97316"/>
+            <rect x="36" y="36" width="16" height="12" fill="#f97316"/>
+            <!-- ラインを越えた選手 -->
+            ${miniHead(86, 62, 15, '#2563eb')}
+            <text x="88" y="34" text-anchor="middle" font-size="16" font-weight="900" fill="#ef4444" stroke="#ffffff" stroke-width="3.2" paint-order="stroke fill">ピピー!</text>
+          </svg>
+        `,
+        pk: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="60" width="120" height="60" rx="12" fill="#22c55e"/>
+            <!-- 正面ゴール -->
+            <rect x="18" y="14" width="84" height="46" rx="4" fill="#065f46" fill-opacity="0.38" stroke="#ffffff" stroke-width="6"/>
+            <path d="M38 14 L38 60 M60 14 L60 60 M82 14 L82 60 M18 36 L102 36" stroke="#ffffff" stroke-width="1.5" opacity="0.5"/>
+            <!-- ペナルティマークとボール -->
+            <circle cx="60" cy="94" r="6" fill="#ffffff"/>
+            <path d="M60 76 L60 40" stroke="#ef4444" stroke-width="6" stroke-linecap="round" stroke-dasharray="5 5"/>
+            <polygon points="60,30 50,44 70,44" fill="#ef4444"/>
+            ${miniBall(60, 92, 15)}
+          </svg>
+        `,
+        inside: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="78" width="120" height="42" rx="12" fill="#4ade80"/>
+            <!-- 足の横（インサイド）クローズアップ -->
+            <path d="M12 68 Q34 58 64 70 Q72 78 64 88 Q36 92 14 84 Z" fill="#0ea5e9" stroke="${o}" stroke-width="3" stroke-linejoin="round"/>
+            <!-- 内側キラキラヒット点 -->
+            <ellipse cx="52" cy="75" rx="12" ry="7" fill="#fde047" opacity="0.85"/>
+            ${miniBall(84, 68, 18)}
+            <path d="M64 50 L68 42 M74 44 L80 38 M64 90 L70 98" stroke="#fde047" stroke-width="3.5" stroke-linecap="round"/>
+            <text x="60" y="28" text-anchor="middle" font-size="14" font-weight="900" fill="#0369a1" stroke="#ffffff" stroke-width="3" paint-order="stroke fill">うちがわ!</text>
+          </svg>
+        `,
+        instep: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="82" width="120" height="38" rx="12" fill="#4ade80"/>
+            <!-- 靴ひも（甲）側でドン！ -->
+            <path d="M14 58 L34 36 L58 64 Q64 76 52 84 L18 76 Z" fill="#ef4444" stroke="${o}" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M36 48 L44 43 M42 55 L50 50 M48 62 L56 57" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="62,56 66,64 74,64 68,69 70,77 62,72 54,77 56,69 50,64 58,64" fill="#fde047" stroke="#ea580c" stroke-width="1.5"/>
+            ${miniBall(88, 60, 17)}
+            <path d="M98 34 L112 24 M104 48 L116 44" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+            <text x="60" y="24" text-anchor="middle" font-size="14" font-weight="900" fill="#dc2626" stroke="#ffffff" stroke-width="3" paint-order="stroke fill">くつひも!</text>
+          </svg>
+        `,
+        volley: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="92" width="120" height="28" rx="12" fill="#4ade80"/>
+            <!-- 空中飛び蹴りスパイク＆星爆発 -->
+            <path d="M14 78 Q38 64 58 48 L66 58 Q46 78 22 90 Z" fill="#2563eb" stroke="${o}" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M22 46 Q46 34 68 38" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="5 5"/>
+            ${miniBall(82, 38, 17)}
+            <path d="M96 20 L110 14 M102 36 L114 36 M96 52 L110 58" stroke="#fde047" stroke-width="4.5" stroke-linecap="round"/>
+            <text x="60" y="109" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff" stroke="#065f46" stroke-width="3" paint-order="stroke fill">くうちゅう!</text>
+          </svg>
+        `,
+        feint: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="0" y="76" width="120" height="44" rx="12" fill="#4ade80"/>
+            <!-- 残像（半透明の左右シルエット） -->
+            <g opacity="0.38">${miniHead(28, 50, 14, '#38bdf8')}</g>
+            <g opacity="0.38">${miniHead(92, 50, 14, '#38bdf8')}</g>
+            <!-- 中央の本物 -->
+            ${miniHead(60, 48, 16, '#2563eb')}
+            <!-- 左右にキュッと振る矢印 -->
+            <path d="M40 24 Q60 12 80 24" fill="none" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+            <polygon points="32,26 44,17 44,31" fill="#facc15"/>
+            <polygon points="88,26 76,17 76,31" fill="#facc15"/>
+            ${miniBall(60, 94, 13)}
+          </svg>
+        `,
+        save: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <rect x="10" y="14" width="100" height="72" rx="8" fill="#065f46" fill-opacity="0.32" stroke="#ffffff" stroke-width="5"/>
+            <!-- 大きな立体キーパーグローブ2つでガシッとキャッチ -->
+            <path d="M18 58 Q14 38 30 34 Q44 30 48 48 L44 74 Q26 76 18 58 Z" fill="url(#grad-glove)" stroke="${o}" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M102 58 Q106 38 90 34 Q76 30 72 48 L76 74 Q94 76 102 58 Z" fill="url(#grad-glove)" stroke="${o}" stroke-width="3" stroke-linejoin="round"/>
+            ${miniBall(60, 54, 18)}
+            <path d="M60 20 L60 28 M34 22 L40 28 M86 22 L80 28" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+            <text x="60" y="106" text-anchor="middle" font-size="16" font-weight="900" fill="#fde047" stroke="${o}" stroke-width="3" paint-order="stroke fill">キャッチ!</text>
+          </svg>
+        `,
+        whistle: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <!-- 音波ライン -->
+            <path d="M84 36 Q96 28 106 24 M88 48 L110 48 M84 60 Q96 68 106 72" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+            <!-- ホイッスル本体（メタリック銀＋ツヤ） -->
+            <path d="M18 66 Q18 42 46 42 L84 42 L84 58 L66 58 Q66 86 42 86 Q18 86 18 66 Z" fill="#cbd5e1" stroke="${o}" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M26 56 Q34 48 56 48" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+            <circle cx="42" cy="66" r="9" fill="#475569" stroke="${o}" stroke-width="2.5"/>
+            <circle cx="40" cy="64" r="3" fill="#ffffff" opacity="0.7"/>
+            <text x="60" y="108" text-anchor="middle" font-size="16" font-weight="900" fill="#0ea5e9" stroke="#ffffff" stroke-width="3" paint-order="stroke fill">ピピーッ!</text>
+          </svg>
+        `,
+        yellow: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <!-- キラキラ背景 -->
+            <path d="M20 28 L23 20 L26 28 L34 31 L26 34 L23 42 L20 34 L12 31 Z" fill="#fef08a"/>
+            <!-- 立体イエローカード -->
+            <rect x="34" y="14" width="52" height="76" rx="8" fill="#facc15" stroke="${o}" stroke-width="3.5"/>
+            <path d="M42 22 L42 62" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+            <!-- 掲げる手 -->
+            <path d="M44 82 L76 82 L74 108 L46 108 Z" fill="url(#grad-skin)" stroke="${o}" stroke-width="3" stroke-linejoin="round"/>
+            <text x="60" y="64" text-anchor="middle" font-size="32" font-weight="900" fill="#92400e">!</text>
+          </svg>
+        `,
+        red: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <!-- ビリビリ集中エフェクト -->
+            <path d="M18 30 L28 36 M16 54 L26 54 M102 30 L92 36 M104 54 L94 54" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+            <!-- 立体レッドカード -->
+            <rect x="34" y="14" width="52" height="76" rx="8" fill="#ef4444" stroke="${o}" stroke-width="3.5"/>
+            <path d="M42 22 L42 62" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+            <!-- 掲げる手 -->
+            <path d="M44 82 L76 82 L74 108 L46 108 Z" fill="url(#grad-skin)" stroke="${o}" stroke-width="3" stroke-linejoin="round"/>
+            <text x="60" y="64" text-anchor="middle" font-size="30" font-weight="900" fill="#ffffff">✕</text>
+          </svg>
+        `
       };
       return map[icon] || renderBallSVG();
     }
@@ -1002,10 +1890,17 @@
 
       if (name === 'home') {
         updateHomeUI();
+        if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('home');
       } else if (name === 'customize') {
         renderCustomize();
+        if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('backdrop');
       } else if (name === 'dictionary') {
         renderDictionary();
+        if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('backdrop');
+      } else if (name === 'halftime' || name === 'result') {
+        if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('celebrate');
+      } else if (name === 'pk') {
+        if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('pk');
       }
     }
 
@@ -1070,9 +1965,7 @@
         } else {
           previewHTML = `
             <div class="w-16 h-14 mx-auto flex items-center justify-center">
-              <svg viewBox="0 0 80 50" class="w-full h-full drop-shadow">
-                <path d="M12 28 Q35 12 68 26 L70 40 Q38 44 10 38 Z" fill="${item.color}" stroke="${item.accent}" stroke-width="4"/>
-              </svg>
+              ${renderSpikeSVG(item)}
             </div>
           `;
         }
@@ -1099,6 +1992,7 @@
           btn.onclick = () => {
             saveData.equipped[currentCustTab] = item.id;
             persistSave();
+            if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.refreshEquipment();
             playSFX('correct');
             speak(item.name + 'に きがえたよ！');
             renderCustomize();
@@ -1323,6 +2217,7 @@
     function hideHint() {
       document.getElementById('hint-box').classList.add('hidden');
       document.getElementById('btn-hint').classList.remove('hint-highlight');
+      if (currentPractice.type === 'shoot') requestAnimationFrame(syncShootTargets3D);
     }
 
     function showHint() {
@@ -1331,6 +2226,7 @@
       document.getElementById('hint-box').classList.remove('hidden');
       document.getElementById('btn-hint').classList.remove('hint-highlight');
       if (currentPractice.hintVoice) speak(currentPractice.hintVoice);
+      if (currentPractice.type === 'shoot') requestAnimationFrame(syncShootTargets3D);
     }
 
     let feedbackTimer = null;
@@ -1350,7 +2246,7 @@
       }, duration);
     }
 
-    /* 正解時の派手な紙吹雪＆キラキラエフェクト */
+    /* 正解時の派手なアニメ風集中線・衝撃波リング＆紙吹雪エフェクト */
     function triggerSuccessEffect(originEl = null, count = 26) {
       const layer = document.getElementById('fx-layer');
       if (!layer) return;
@@ -1361,13 +2257,31 @@
       layer.appendChild(flash);
       setTimeout(() => flash.remove(), 700);
 
+      // アニメ風：放射状集中線（画面全体にドーン！）
+      if (count >= 20) {
+        const burst = document.createElement('div');
+        burst.className = 'fx-comic-burst';
+        layer.appendChild(burst);
+        setTimeout(() => burst.remove(), 820);
+      }
+
       let cx = window.innerWidth / 2;
       let cy = window.innerHeight / 2;
       if (originEl) {
         const r = originEl.getBoundingClientRect();
-        cx = r.left + r.width / 2;
-        cy = r.top + r.height / 2;
+        if (r.width > 0 && r.height > 0) {
+          cx = r.left + r.width / 2;
+          cy = r.top + r.height / 2;
+        }
       }
+
+      // アニメ風：ヒット地点から広がる衝撃波リング
+      const ring = document.createElement('div');
+      ring.className = 'fx-impact-ring';
+      ring.style.left = `${cx}px`;
+      ring.style.top = `${cy}px`;
+      layer.appendChild(ring);
+      setTimeout(() => ring.remove(), 700);
 
       const icons = ['⭐', '✨', '🎉', '🌟', '⚽', '🎊', '💛'];
       for (let i = 0; i < count; i++) {
@@ -1411,8 +2325,10 @@
       let cy = window.innerHeight * 0.45;
       if (originEl) {
         const r = originEl.getBoundingClientRect();
-        cx = r.left + r.width / 2;
-        cy = r.top + r.height / 2;
+        if (r.width > 0 && r.height > 0) {
+          cx = r.left + r.width / 2;
+          cy = r.top + r.height / 2;
+        }
       }
       const mark = document.createElement('div');
       mark.className = 'absolute font-black text-4xl sm:text-5xl text-rose-600 drop-shadow-[0_3px_0_#fff] animate-float-up';
@@ -1471,33 +2387,34 @@
 
       const stage = document.getElementById('practice-stage');
       const teammateUniform = { main: '#38bdf8', sub: '#ffffff', shorts: '#0369a1' };
+      if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('pass');
 
       stage.innerHTML = `
-        <div id="pass-field" class="relative w-full h-full flex flex-col justify-between items-center py-2 sm:py-4 overflow-hidden">
-          <!-- 上段：3人の味方（タップ対象） -->
-          <div class="w-full grid grid-cols-3 gap-2 sm:gap-5 px-1 sm:px-6 z-10">
+        <div id="pass-field" onclick="onTap3DField(event, 'pass')" class="relative w-full h-full flex flex-col justify-between items-center py-2 sm:py-4 overflow-hidden">
+          <!-- 上段：3人の味方（タップ対象・3D時は上のカタカナ看板ボタン＋下の3Dキャラ直タップ対応） -->
+          <div class="w-full grid grid-cols-3 gap-2 sm:gap-5 px-1 sm:px-6 z-10 mt-1">
             ${choices.map((word, idx) => `
-              <button id="pass-choice-${idx}" onclick="onSelectPass(${idx})"
-                class="game-btn bg-white/95 hover:bg-amber-50 rounded-3xl p-2 sm:p-3 border-4 border-emerald-400 flex flex-col items-center justify-between shadow-lg">
-                <div class="bg-emerald-600 text-white font-black text-base sm:text-2xl px-2 sm:px-4 py-1.5 rounded-2xl w-full text-center tracking-wider shadow">
+              <button id="pass-choice-${idx}" onclick="event.stopPropagation(); onSelectPass(${idx})"
+                class="game-btn anime-card bg-white/95 hover:bg-amber-50 rounded-3xl p-2 sm:p-3 border-4 border-emerald-400 flex flex-col items-center justify-between shadow-lg">
+                <div class="bg-emerald-600 text-white font-black text-base sm:text-2xl px-2 sm:px-4 py-2 sm:py-2.5 rounded-2xl w-full text-center tracking-wider shadow">
                   ${word}
                 </div>
-                <div id="pass-mate-${idx}" class="w-16 h-20 sm:w-24 sm:h-28 mt-1 transition-transform">
-                  ${renderPlayerSVG(teammateUniform, ITEMS.spike[0], String(idx + 7))}
+                <div id="pass-mate-${idx}" class="only-2d w-16 h-20 sm:w-24 sm:h-28 mt-1 transition-transform">
+                  ${renderPlayerSVG(teammateUniform, ITEMS.spike[0], String(idx + 7), idx + 1)}
                 </div>
               </button>
             `).join('')}
           </div>
 
-          <!-- 下段中央：蹴る人（プレイヤー） -->
-          <div class="relative flex items-end justify-center z-10 mb-1">
+          <!-- 下段中央：蹴る人（2Dフォールバック用） -->
+          <div class="only-2d relative flex items-end justify-center z-10 mb-1">
             <div id="pass-kicker" class="w-20 h-24 sm:w-28 sm:h-32 transition-transform">
               ${renderPlayerSVG()}
             </div>
           </div>
 
-          <!-- 飛んでいくボール（絶対配置・座標計算で移動） -->
-          <div id="pass-ball" class="pointer-events-none absolute w-11 h-11 sm:w-14 sm:h-14 z-20" style="left: 50%; top: 82%; transform: translate(-50%, -50%);">
+          <!-- 飛んでいくボール（2Dフォールバック用） -->
+          <div id="pass-ball" class="only-2d pointer-events-none absolute w-11 h-11 sm:w-14 sm:h-14 z-20" style="left: 50%; top: 82%; transform: translate(-50%, -50%);">
             <div id="pass-ball-inner" class="w-full h-full">${renderBallSVG()}</div>
           </div>
         </div>
@@ -1534,7 +2451,12 @@
       const chosenWord = currentPractice.data.choices[idx];
       const isCorrect = chosenWord === currentPractice.data.term.kata;
 
-      // 蹴る人のキックモーション
+      // 3Dキック＆ボール放物線飛行アニメーション
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.playPass(idx, isCorrect);
+      }
+
+      // 蹴る人のキックモーション（2Dフォールバック用）
       kicker.classList.remove('animate-kick');
       void kicker.offsetWidth;
       kicker.classList.add('animate-kick');
@@ -1545,14 +2467,14 @@
       const destX = isCorrect ? targetPos.x : targetPos.x + (idx === 0 ? -24 : 24);
       const destY = isCorrect ? targetPos.y + targetPos.h * 0.3 : targetPos.y + targetPos.h * 0.45;
 
-      ballInner.classList.add('animate-spin-ball');
+      ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
       ball.style.transition = 'left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s ease-out';
       ball.style.left = `${destX}px`;
       ball.style.top = `${destY}px`;
       ball.style.transform = 'translate(-50%, -50%) scale(0.85)';
 
       setTimeout(() => {
-        ballInner.classList.remove('animate-spin-ball');
+        ballInner.classList.remove('animate-spin-ball', 'ball-trail-active');
         if (isCorrect) {
           mateEl.classList.add('animate-happy');
           choiceBtn.classList.add('ring-4', 'ring-yellow-400', 'bg-amber-100');
@@ -1621,29 +2543,40 @@
       document.getElementById('btn-hint').classList.remove('hidden');
 
       const stage = document.getElementById('practice-stage');
+      if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('dribble');
+
       stage.innerHTML = `
-        <div id="dribble-field" class="relative w-full h-full flex flex-col justify-between items-center py-2 sm:py-4 overflow-hidden">
-          <!-- 上段：3つのコーン -->
+        <div id="dribble-field" onclick="onTap3DField(event, 'dribble')" class="relative w-full h-full flex flex-col justify-between items-center py-2 sm:py-4 overflow-hidden">
+          <!-- 上段：3つのコーン（3D時は上の番号ゼッケンボタン＋下の3Dコーン直タップ対応） -->
           <div class="w-full grid grid-cols-3 gap-3 sm:gap-6 px-2 sm:px-8 z-10 mt-2">
             ${q.choices.map((num, idx) => `
-              <button id="cone-choice-${idx}" onclick="onSelectDribble(${idx})"
-                class="game-btn bg-white/90 hover:bg-orange-50 rounded-3xl p-2 sm:p-3 border-4 border-orange-400 flex flex-col items-center justify-center shadow-lg">
-                <div class="relative w-20 h-20 sm:w-28 sm:h-28 flex items-center justify-center">
-                  <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow">
-                    <ellipse cx="50" cy="88" rx="40" ry="10" fill="#ea580c"/>
-                    <polygon points="50,10 82,85 18,85" fill="#f97316" stroke="#ffffff" stroke-width="3"/>
-                    <polygon points="35,45 65,45 71,60 29,60" fill="#ffffff" opacity="0.9"/>
+              <button id="cone-choice-${idx}" onclick="event.stopPropagation(); onSelectDribble(${idx})"
+                class="game-btn anime-card bg-white/95 hover:bg-orange-50 rounded-3xl p-2 sm:p-3 border-4 border-orange-400 flex flex-col items-center justify-center shadow-lg">
+                <div class="only-2d relative w-20 h-20 sm:w-28 sm:h-28 flex items-center justify-center">
+                  <svg viewBox="0 0 110 110" class="w-full h-full drop-shadow-md">
+                    <!-- 芝生の落ち影 -->
+                    <ellipse cx="55" cy="96" rx="44" ry="9" fill="rgba(15,23,42,0.24)"/>
+                    <!-- コーンの立体台座 -->
+                    <path d="M12 88 Q55 98 98 88 L94 80 Q55 88 16 80 Z" fill="#c2410c" stroke="#2b1d1a" stroke-width="2.8" stroke-linejoin="round"/>
+                    <ellipse cx="55" cy="83" rx="41" ry="9" fill="#ea580c" stroke="#2b1d1a" stroke-width="2.8"/>
+                    <!-- コーン本体（丸みのある立体円錐） -->
+                    <path d="M22 83 L47 16 Q55 10 63 16 L88 83 Q55 91 22 83 Z" fill="url(#grad-cone-body)" stroke="#2b1d1a" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- 反射白帯2本 -->
+                    <path d="M35 48 Q55 53 75 48 L79 61 Q55 67 31 61 Z" fill="#ffffff" stroke="#2b1d1a" stroke-width="2"/>
+                    <path d="M41 31 Q55 34 69 31 L71 39 Q55 42 39 39 Z" fill="#fef08a" opacity="0.9"/>
+                    <!-- アニメ調ツヤハイライト -->
+                    <path d="M48 22 L32 76" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
                   </svg>
-                  <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/4 bg-slate-900 text-yellow-300 font-black text-xl sm:text-3xl px-2.5 py-0.5 rounded-xl border-2 border-white shadow">
-                    ${num}
-                  </span>
                 </div>
+                <span class="bg-gradient-to-b from-slate-800 to-slate-950 text-yellow-300 font-black text-2xl sm:text-3xl px-3.5 py-1.5 rounded-2xl border-2 border-white shadow-md tracking-wider w-full text-center">
+                  ${num}
+                </span>
               </button>
             `).join('')}
           </div>
 
-          <!-- 走るプレイヤー＋ボール（絶対配置で移動） -->
-          <div id="dribble-runner" class="pointer-events-none absolute flex items-end justify-center z-20" style="left: 50%; top: 82%; transform: translate(-50%, -50%);">
+          <!-- 走るプレイヤー＋ボール（2Dフォールバック用） -->
+          <div id="dribble-runner" class="only-2d pointer-events-none absolute flex items-end justify-center z-20" style="left: 50%; top: 82%; transform: translate(-50%, -50%);">
             <div id="dribble-player-inner" class="w-20 h-24 sm:w-28 sm:h-32">
               ${renderPlayerSVG()}
             </div>
@@ -1681,11 +2614,16 @@
       const chosenNum = currentPractice.data.choices[idx];
       const isCorrect = chosenNum === currentPractice.data.target;
 
-      // コーンのすぐ前までダッシュ
+      // 3Dドリブルダッシュ＆フェイント抜き演出
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.playDribble(idx, isCorrect);
+      }
+
+      // コーンのすぐ前までダッシュ（2Dフォールバック用）
       const coneCenter = getRelativeCenter(coneBtn, field);
       playSFX('kick');
       playerInner.classList.add('animate-run');
-      ballInner.classList.add('animate-spin-ball');
+      ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
 
       runner.style.transition = 'left 0.65s cubic-bezier(0.25, 1, 0.5, 1), top 0.65s cubic-bezier(0.25, 1, 0.5, 1)';
       runner.style.left = `${coneCenter.x}px`;
@@ -1707,7 +2645,7 @@
 
           setTimeout(() => {
             playerInner.classList.remove('animate-run');
-            ballInner.classList.remove('animate-spin-ball');
+            ballInner.classList.remove('animate-spin-ball', 'ball-trail-active');
             currentPractice.qIndex++;
             if (currentPractice.qIndex < currentPractice.totalQ) {
               loadDribbleQuestion();
@@ -1717,7 +2655,7 @@
           }, 1150);
         } else {
           playerInner.classList.remove('animate-run');
-          ballInner.classList.remove('animate-spin-ball');
+          ballInner.classList.remove('animate-spin-ball', 'ball-trail-active');
           coneBtn.classList.add('animate-shake');
           setTimeout(() => coneBtn.classList.remove('animate-shake'), 500);
           const isOver = handleWrongAttempt(`おっと！ それは ${chosenNum}ばん だよ。もういちど！`, coneBtn);
@@ -1818,49 +2756,76 @@
       document.getElementById('btn-hint').classList.remove('hidden');
 
       const stage = document.getElementById('practice-stage');
+      const is3D = typeof Game3D !== 'undefined' && Game3D.ready;
+      if (is3D) Game3D.setMode('shoot');
+
       stage.innerHTML = `
         <div id="shoot-field" class="relative w-full h-full flex flex-col justify-between items-center py-1 sm:py-2 overflow-hidden">
-          <!-- 上段：ゴール枠＋キーパー＋四隅の的 -->
-          <div id="shoot-goal" class="relative w-full max-w-2xl h-48 sm:h-60 bg-emerald-950/45 border-t-8 border-x-8 border-white rounded-t-2xl shadow-inner p-2 sm:p-3 flex flex-col justify-between overflow-hidden">
-            <!-- ネット模様 -->
-            <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: linear-gradient(white 1px, transparent 1px), linear-gradient(90deg, white 1px, transparent 1px); background-size: 18px 18px;"></div>
+          <!-- 上段：ゴール枠＋キーパー＋四隅の的（3D時は透明レイヤーに3D投影で四隅の的を配置） -->
+          <div id="shoot-goal" class="${is3D ? 'relative w-full h-full' : 'anime-goal-frame relative w-full max-w-2xl h-48 sm:h-60 border-t-[10px] border-x-[10px] border-white rounded-t-3xl p-2 sm:p-3 flex flex-col justify-between overflow-hidden'}">
+            <!-- ネット模様（2D用） -->
+            <div class="only-2d anime-goal-net absolute inset-0 pointer-events-none"></div>
+            <!-- ゴールライン芝生（2D用） -->
+            <div class="only-2d pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-emerald-700/45 border-t-2 border-white/70"></div>
 
-            <!-- キーパー（中央配置・シュート時にダイブ） -->
-            <div id="shoot-keeper" class="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-20 h-24 sm:w-28 sm:h-32 transition-all duration-500 ease-out z-10">
+            <!-- キーパー（2D用） -->
+            <div id="shoot-keeper" class="only-2d pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-24 h-28 sm:w-32 sm:h-36 transition-all duration-500 ease-out z-10">
               <div id="shoot-keeper-inner" class="w-full h-full animate-keeper-idle">
                 ${renderKeeperSVG()}
               </div>
             </div>
 
-            <!-- 四隅の的（2x2配置） -->
-            <div class="relative z-20 w-full h-full grid grid-cols-2 grid-rows-2 gap-x-10 sm:gap-x-28 gap-y-2 items-center justify-items-center">
+            <!-- 四隅の的（2x2配置 or 3Dゴール四隅投影配置） -->
+            <div id="shoot-targets-layer" class="${is3D ? 'relative w-full h-full z-20' : 'relative z-20 w-full h-full grid grid-cols-2 grid-rows-2 gap-x-10 sm:gap-x-28 gap-y-2 items-center justify-items-center'}">
               ${q.choices.map((val, idx) => `
                 <button id="shoot-target-${idx}" onclick="onSelectShoot(${idx})"
-                  class="game-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 border-4 border-white shadow-xl flex items-center justify-center relative">
-                  <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-4 border-rose-500 bg-white flex items-center justify-center">
+                  class="game-btn ${is3D ? 'shoot-target-3d' : ''} w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 border-4 border-white shadow-xl flex items-center justify-center">
+                  <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-4 border-rose-500 bg-white flex items-center justify-center shadow-inner">
                     <span class="text-2xl sm:text-3xl font-black text-slate-900">${val}</span>
                   </div>
+                  <span class="pointer-events-none absolute -top-1 -right-1 text-xs sm:text-sm drop-shadow">✨</span>
                 </button>
               `).join('')}
             </div>
           </div>
 
-          <!-- 下段中央：蹴る人 -->
-          <div class="relative flex items-end justify-center z-10">
+          <!-- 下段中央：蹴る人（2D用） -->
+          <div class="only-2d relative flex items-end justify-center z-10">
             <div id="shoot-kicker" class="w-20 h-24 sm:w-24 sm:h-28 transition-transform">
               ${renderPlayerSVG()}
             </div>
           </div>
 
-          <!-- 飛んでいくボール -->
-          <div id="shoot-ball" class="pointer-events-none absolute w-12 h-12 sm:w-14 sm:h-14 z-30" style="left: 50%; top: 84%; transform: translate(-50%, -50%);">
+          <!-- 飛んでいくボール（2D用） -->
+          <div id="shoot-ball" class="only-2d pointer-events-none absolute w-12 h-12 sm:w-14 sm:h-14 z-30" style="left: 50%; top: 84%; transform: translate(-50%, -50%);">
             <div id="shoot-ball-inner" class="w-full h-full">${renderBallSVG()}</div>
           </div>
         </div>
       `;
 
-      requestAnimationFrame(() => positionShootBallAtKicker(false));
+      requestAnimationFrame(() => {
+        positionShootBallAtKicker(false);
+        syncShootTargets3D();
+      });
       speak(currentPractice.promptVoice);
+    }
+
+    /* 3Dゴールの四隅にHTMLターゲットボタンをぴったり投影配置する */
+    function syncShootTargets3D() {
+      if (typeof Game3D === 'undefined' || !Game3D.ready) return;
+      const layer = document.getElementById('shoot-targets-layer');
+      if (!layer) return;
+      const pts = Game3D.getShootTargetScreenPositions(layer);
+      if (!pts) return;
+      const rect = layer.getBoundingClientRect();
+      pts.forEach((pt, idx) => {
+        const btn = document.getElementById('shoot-target-' + idx);
+        if (!btn || !pt) return;
+        const clampedX = Math.max(48, Math.min(rect.width - 48, pt.x));
+        const clampedY = Math.max(48, Math.min(rect.height - 48, pt.y));
+        btn.style.left = `${clampedX}px`;
+        btn.style.top = `${clampedY}px`;
+      });
     }
 
     function positionShootBallAtKicker(animate = true) {
@@ -1892,7 +2857,12 @@
       const isCorrect = chosenVal === currentPractice.data.ans;
       const isLeft = idx % 2 === 0;
 
-      // キック演出
+      // 3Dシュート＆キーパーダイブ演出
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.playShoot(idx, isCorrect);
+      }
+
+      // キック演出（2Dフォールバック用）
       kicker.classList.remove('animate-kick');
       void kicker.offsetWidth;
       kicker.classList.add('animate-kick');
@@ -1900,7 +2870,7 @@
 
       // 的のど真ん中へシュート！
       const tc = getRelativeCenter(targetBtn, field);
-      ballInner.classList.add('animate-spin-ball');
+      ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
       ball.style.transition = 'left 0.45s cubic-bezier(0.16, 1, 0.3, 1), top 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s ease-out';
       ball.style.left = `${tc.x}px`;
       ball.style.top = `${tc.y}px`;
@@ -1916,7 +2886,7 @@
       }
 
       setTimeout(() => {
-        ballInner.classList.remove('animate-spin-ball');
+        ballInner.classList.remove('animate-spin-ball', 'ball-trail-active');
         if (isCorrect) {
           goal.classList.add('animate-net-shake');
           targetBtn.innerHTML = '<span class="text-4xl animate-pop">💥</span>';
@@ -2032,7 +3002,7 @@
 
       const stage = document.getElementById('practice-stage');
       stage.innerHTML = `
-        <div id="lift-area" onclick="tapLifting()" class="relative w-full h-full max-w-2xl bg-emerald-700/45 rounded-3xl border-4 border-white/75 shadow-inner overflow-hidden cursor-pointer select-none">
+        <div id="lift-area" onclick="tapLifting()" class="relative w-full h-full max-w-2xl bg-gradient-to-b from-sky-300/35 via-emerald-500/25 to-emerald-800/45 backdrop-blur-[1px] rounded-3xl border-4 border-white/85 shadow-2xl overflow-hidden cursor-pointer select-none">
           <!-- 背景の大きなカウント数字 -->
           <div id="lift-big-num" class="pointer-events-none absolute inset-x-0 top-6 text-center text-7xl sm:text-8xl font-black text-white/30">0</div>
 
@@ -2049,16 +3019,16 @@
             <span class="text-xs sm:text-sm font-black text-yellow-100 drop-shadow">✨ ぴったり ゾーン！ ✨</span>
           </div>
 
-          <!-- 地面ライン -->
-          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-emerald-900/50 border-t-4 border-white/60"></div>
+          <!-- 地面ライン（2D用） -->
+          <div class="only-2d pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-emerald-900/50 border-t-4 border-white/60"></div>
 
-          <!-- 蹴る人（下部中央） -->
-          <div id="lift-player" class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 w-24 h-28 sm:w-28 sm:h-32 z-10">
+          <!-- 蹴る人（2D用） -->
+          <div id="lift-player" class="only-2d pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 w-24 h-28 sm:w-28 sm:h-32 z-10">
             ${renderPlayerSVG()}
           </div>
 
-          <!-- ボール -->
-          <div id="lift-ball" class="pointer-events-none absolute left-1/2 -translate-x-1/2 w-14 h-14 sm:w-16 sm:h-16 z-20" style="top: 66%;">
+          <!-- ボール（2D用） -->
+          <div id="lift-ball" class="only-2d pointer-events-none absolute left-1/2 -translate-x-1/2 w-14 h-14 sm:w-16 sm:h-16 z-20" style="top: 66%;">
             <div id="lift-ball-inner" class="w-full h-full transition-transform">${renderBallSVG()}</div>
           </div>
 
@@ -2076,6 +3046,11 @@
           </div>
         </div>
       `;
+
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.setMode('lifting');
+        Game3D.syncLiftingBall(66, false, false);
+      }
 
       speak(currentPractice.promptVoice);
     }
@@ -2107,6 +3082,9 @@
 
       showLiftJudgeText('スタート！', 'text-yellow-300');
       playSFX('kick');
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.triggerLiftingKick(66, false, 0);
+      }
       liftingState.rafId = requestAnimationFrame(liftingLoop);
     }
 
@@ -2128,6 +3106,7 @@
       if (ballInner) ballInner.classList.remove('ball-glow-perfect');
 
       playSFX('wrong');
+      if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.triggerLiftingFail();
       triggerWrongEffect(ballEl, popLabel);
       showLiftJudgeText(judgeText, 'text-rose-300');
 
@@ -2201,6 +3180,11 @@
 
       const ballEl = document.getElementById('lift-ball');
       if (ballEl) ballEl.style.top = `${liftingState.ballY}%`;
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        const ballInner = document.getElementById('lift-ball-inner');
+        const glowing = !!(ballInner && ballInner.classList.contains('ball-glow-perfect'));
+        Game3D.syncLiftingBall(liftingState.ballY, glowing, liftingState.cleared);
+      }
 
       liftingState.rafId = requestAnimationFrame(liftingLoop);
     }
@@ -2241,6 +3225,10 @@
       // 2段階判定：ぴったりゾーン（56%〜70%）か通常ナイスゾーンか
       const isPerfect = liftingState.ballY >= 56 && liftingState.ballY <= 70;
       liftingState.count++;
+
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.triggerLiftingKick(liftingState.ballY, isPerfect, liftingState.count);
+      }
 
       const bigNum = document.getElementById('lift-big-num');
       if (bigNum) bigNum.textContent = liftingState.count;
@@ -2315,6 +3303,11 @@
       document.getElementById('pk-msg').classList.add('hidden');
       [0, 1, 2].forEach(i => document.getElementById('pk-btn-' + i).disabled = false);
 
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.setMode('pk');
+        Game3D.resetPK();
+      }
+
       speak('ごほうび ステージ！ ピーケー たいけつ！ すきな コースに けろう！');
     }
 
@@ -2331,7 +3324,22 @@
       const msgBox = document.getElementById('pk-msg');
       const msgText = document.getElementById('pk-msg-text');
 
-      // ステップ1：ボールに向かって少し助走する
+      // キーパーの飛ぶ方向を先に確定（ご褒美なので約72%でゴールが決まりやすく調整・3D/2D完全同期）
+      let keeperDir;
+      if (Math.random() < 0.72) {
+        const others = [0, 1, 2].filter(d => d !== dir);
+        keeperDir = others[Math.floor(Math.random() * others.length)];
+      } else {
+        keeperDir = dir;
+      }
+      const isGoal = dir !== keeperDir;
+
+      // 3D PK演出開始（助走→キック→ダイブ→ゴール/セーブ）
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.playPK(dir, keeperDir, isGoal);
+      }
+
+      // ステップ1：ボールに向かって少し助走する（2Dフォールバック用）
       kicker.classList.add('animate-run');
       kicker.style.transition = 'transform 0.38s cubic-bezier(0.3, 0.8, 0.4, 1)';
       kicker.style.transform = 'translate(-4px, 0px)';
@@ -2346,15 +3354,6 @@
         // キーパーのゆらゆらを止めてダイブ準備
         if (keeperInner) keeperInner.classList.remove('animate-keeper-idle');
 
-        // キーパーの飛ぶ方向（ご褒美なので約70%でゴールが決まりやすく調整）
-        let keeperDir;
-        if (Math.random() < 0.72) {
-          const others = [0, 1, 2].filter(d => d !== dir);
-          keeperDir = others[Math.floor(Math.random() * others.length)];
-        } else {
-          keeperDir = dir;
-        }
-
         // ゴール枠の幅に合わせて移動距離を計算（縦向き画面でも枠内に収まるように）
         const goalW = goalFrame.clientWidth || 360;
         const maxShift = Math.round(goalW * 0.28);
@@ -2362,11 +3361,11 @@
         const kShift = keeperDir === 0 ? -Math.round(goalW * 0.25) : keeperDir === 2 ? Math.round(goalW * 0.25) : 0;
         const kRot = keeperDir === 0 ? -28 : keeperDir === 2 ? 28 : 0;
 
+        ball.classList.add('ball-trail-active');
         ball.style.transition = 'transform 0.48s cubic-bezier(0.16, 1, 0.3, 1)';
         ball.style.transform = `translate(${xShift}px, -210px) scale(0.65) rotate(540deg)`;
         keeper.style.transform = `translateX(${kShift}px) rotate(${kRot}deg)`;
 
-        const isGoal = dir !== keeperDir;
         courseState.pkShotsLeft--;
         if (isGoal) courseState.pkGoals++;
 
@@ -2375,6 +3374,7 @@
           document.getElementById('pk-goals-count').textContent = `${courseState.pkGoals} てん`;
 
           if (isGoal) {
+            ball.classList.remove('ball-trail-active');
             goalFrame.classList.add('animate-net-shake');
             setTimeout(() => goalFrame.classList.remove('animate-net-shake'), 500);
             msgText.textContent = 'ゴーーール！！';
@@ -2398,8 +3398,10 @@
           msgBox.classList.remove('hidden');
 
           setTimeout(() => {
+            ball.classList.remove('ball-trail-active');
             msgBox.classList.add('hidden');
             if (courseState.pkShotsLeft > 0) {
+              if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.resetPK();
               ball.style.transition = 'none';
               ball.style.transform = 'translate(0, 0) scale(1)';
               kicker.style.transition = 'none';
@@ -2461,11 +3463,7 @@
         } else if (newlyUnlocked.cat === 'ball') {
           previewEl.innerHTML = `<div class="w-16 h-16">${renderBallSVG(newlyUnlocked)}</div>`;
         } else {
-          previewEl.innerHTML = `
-            <svg viewBox="0 0 80 50" class="w-20 h-14 drop-shadow">
-              <path d="M12 28 Q35 12 68 26 L70 40 Q38 44 10 38 Z" fill="${newlyUnlocked.color}" stroke="${newlyUnlocked.accent}" stroke-width="4"/>
-            </svg>
-          `;
+          previewEl.innerHTML = `<div class="w-24 h-16">${renderSpikeSVG(newlyUnlocked)}</div>`;
         }
         nameEl.textContent = newlyUnlocked.isFinalReward
           ? `👑 さいしゅう ごほうび！「${newlyUnlocked.name}」ゲット！`
@@ -2486,10 +3484,1829 @@
     }
 
     /* =========================================================================
+       12.5 本格3Dエンジン（Game3D: Three.js トゥーン調ちびキャラ3D）
+            Fire HD 8（縦向き）向けに軽量化＆オフライン時は2Dに自動フォールバック
+       ========================================================================= */
+    const Game3D = (function () {
+      let ready = false;
+      let renderer = null;
+      let scene = null;
+      let camera = null;
+      let toonGradMap = null;
+      let shadowTex = null;
+      let rafId = null;
+      let lastTime = 0;
+      let clockTime = 0;
+      let mode = 'home';
+
+      // カメラ補間用ターゲット（オフライン時のReferenceError防止のためinit内で生成）
+      let camPosTarget = null;
+      let camLookTarget = null;
+      let camLookCurrent = null;
+      let camZoomTimer = 0;
+
+      // シーン内主要オブジェクト
+      let cloudsGroup = null;
+      let goalGroup = null;
+      let goalNetGroup = null;
+      let netShakeTimer = 0;
+      let cones = [];
+      let liftingRingsGroup = null;
+      let hero = null;
+      let keeper = null;
+      let teammates = [];
+      let ball = null;
+
+      // 3Dキラキラ星パーティクルプール
+      const particles = [];
+      const PARTICLE_COUNT = 56;
+
+      // 進行中アニメーション状態
+      let heroAction = { type: 'idle', t: 0, dur: 0.6, startX: 0, startZ: 0, targetX: 0, targetZ: 0, jumpH: 0, dir: 1, faceYaw: 0, nextAction: null };
+      let keeperAction = { type: 'idle', t: 0, dur: 0.55, targetX: 0, targetY: 0, tiltZ: 0 };
+      let mateActions = [0, 1, 2].map(() => ({ type: 'idle', t: 0, dur: 0.6 }));
+      let ballAction = {
+        type: 'idle', t: 0, dur: 0.55,
+        sx: 0, sy: 0.36, sz: 0,
+        ex: 0, ey: 0.36, ez: 0,
+        arc: 1.0, spinSpeed: 10, trail: false,
+        onArrive: null
+      };
+      let coneWobble = [0, 0, 0];
+
+      // 3Dゴールの四隅ターゲット座標（シュートモード用）
+      const SHOOT_TARGET_WORLD = [
+        { x: -2.05, y: 2.32, z: -4.25 }, // 0: 左上
+        { x:  2.05, y: 2.32, z: -4.25 }, // 1: 右上
+        { x: -2.05, y: 0.90, z: -4.25 }, // 2: 左下
+        { x:  2.05, y: 0.90, z: -4.25 }  // 3: 右下
+      ];
+      const PASS_MATE_X = [-2.55, 0, 2.55];
+      const DRIBBLE_CONE_X = [-2.45, 0, 2.45];
+
+      /* --- 共通テクスチャ生成ヘルパー --- */
+      function makeToonGradient() {
+        const data = new Uint8Array([152, 218, 255]);
+        const tex = new THREE.DataTexture(data, 3, 1, THREE.LuminanceFormat);
+        tex.minFilter = THREE.NearestFilter;
+        tex.magFilter = THREE.NearestFilter;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function makeSoftShadowTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 10, 64, 64, 60);
+        g.addColorStop(0, 'rgba(6, 40, 22, 0.45)');
+        g.addColorStop(0.65, 'rgba(6, 40, 22, 0.2)');
+        g.addColorStop(1, 'rgba(6, 40, 22, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        return tex;
+      }
+
+      function makeToonMat(color, opts = {}) {
+        return new THREE.MeshToonMaterial({
+          color,
+          gradientMap: toonGradMap,
+          ...opts
+        });
+      }
+
+      /* 芝生ピッチ用テクスチャ（ストライプ＋白線ペナルティエリア＆センターサークル） */
+      function makePitchTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 1024;
+        const ctx = c.getContext('2d');
+        const stripes = 14;
+        const sh = c.height / stripes;
+        for (let i = 0; i < stripes; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#27c762' : '#1eb455';
+          ctx.fillRect(0, i * sh, c.width, sh + 1);
+        }
+        // さりげない芝の粒感
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        for (let i = 0; i < 400; i++) {
+          ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 3, 8);
+        }
+        // ピッチの白いライン
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(70, 90, 884, 844);
+        // 上側ペナルティエリア
+        ctx.strokeRect(270, 90, 484, 210);
+        ctx.strokeRect(382, 90, 260, 86);
+        ctx.beginPath();
+        ctx.arc(512, 232, 85, 0.2 * Math.PI, 0.8 * Math.PI);
+        ctx.stroke();
+        // ペナルティスポット
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(512, 232, 9, 0, Math.PI * 2); ctx.fill();
+        // センターライン＆サークル
+        ctx.beginPath(); ctx.moveTo(70, 560); ctx.lineTo(954, 560); ctx.stroke();
+        ctx.beginPath(); ctx.arc(512, 560, 120, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(512, 560, 10, 0, Math.PI * 2); ctx.fill();
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      /* ゴールネット用網目テクスチャ */
+      function makeNetTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 256, 256);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 4;
+        const step = 24;
+        for (let i = -256; i <= 512; i += step) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 256, 256); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(i, 256); ctx.lineTo(i + 256, 0); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 1.5);
+        return tex;
+      }
+
+      /* 3Dコーン用オレンジ＆白反射帯テクスチャ */
+      function makeConeTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, '#fb923c');
+        g.addColorStop(0.5, '#f97316');
+        g.addColorStop(1, '#ea580c');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+        // 反射白帯2本
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(0, 74, 256, 24);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 124, 256, 44);
+        ctx.fillStyle = 'rgba(43, 29, 26, 0.35)';
+        ctx.fillRect(0, 122, 256, 3);
+        ctx.fillRect(0, 168, 256, 3);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      /* ちびキャラ・ポップアニメ風 顔Canvasテクスチャ（正面中央 u=0.5 に配置） */
+      function makeFaceTexture(variant = 0, isKeeper = false) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+
+        // 肌グラデーション
+        const sg = ctx.createLinearGradient(0, 0, 0, 256);
+        sg.addColorStop(0, '#ffeed9');
+        sg.addColorStop(0.75, '#ffd4a8');
+        sg.addColorStop(1, '#f4b57e');
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, 0, 512, 256);
+
+        const cx = 256;
+        const eyeGlows = ['#38bdf8', '#4ade80', '#fb923c', '#f472b6'];
+        const eyeColor = isKeeper ? '#fb923c' : eyeGlows[variant % eyeGlows.length];
+        const outline = '#2b1d1a';
+
+        // 元気な眉
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        if (isKeeper) {
+          ctx.beginPath(); ctx.moveTo(cx - 56, 102); ctx.lineTo(cx - 22, 110); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 56, 102); ctx.lineTo(cx + 22, 110); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(cx - 58, 104); ctx.quadraticCurveTo(cx - 40, 94, cx - 22, 103); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 22, 103); ctx.quadraticCurveTo(cx + 40, 94, cx + 58, 104); ctx.stroke();
+        }
+
+        // キラキラ大きいアニメ瞳（左右）
+        [-38, 38].forEach(dx => {
+          const ex = cx + dx;
+          const ey = 136;
+          // 瞳ベース
+          ctx.fillStyle = '#1e1b4b';
+          ctx.beginPath(); ctx.ellipse(ex, ey, 18, 22, 0, 0, Math.PI * 2); ctx.fill();
+          // 下部の明るい虹彩グラデ
+          ctx.fillStyle = eyeColor;
+          ctx.beginPath(); ctx.ellipse(ex, ey + 9, 12, 9, 0, 0, Math.PI * 2); ctx.fill();
+          // 中心の瞳孔
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(ex, ey + 1, 8.5, 0, Math.PI * 2); ctx.fill();
+          // 大きい白キャッチライト＆小さい白ドット
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(ex - 7, ey - 9, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ex + 7, ey + 9, 3.5, 0, Math.PI * 2); ctx.fill();
+          // まぶたライン
+          ctx.strokeStyle = outline;
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(ex, ey + 3, 21, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+        });
+
+        // ぷっくりピンクほっぺ＋白ツヤ
+        [-64, 64].forEach(dx => {
+          ctx.fillStyle = 'rgba(251, 113, 133, 0.55)';
+          ctx.beginPath(); ctx.ellipse(cx + dx, 160, 16, 9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(cx + dx - 5, 158); ctx.lineTo(cx + dx - 1, 162); ctx.stroke();
+        });
+
+        // 元気な笑顔の口
+        if (isKeeper) {
+          ctx.strokeStyle = outline;
+          ctx.lineWidth = 6.5;
+          ctx.beginPath(); ctx.moveTo(cx - 24, 166); ctx.quadraticCurveTo(cx, 184, cx + 26, 162); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#be123c';
+          ctx.strokeStyle = outline;
+          ctx.lineWidth = 5.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - 26, 164);
+          ctx.quadraticCurveTo(cx, 169, cx + 26, 164);
+          ctx.quadraticCurveTo(cx + 22, 194, cx, 194);
+          ctx.quadraticCurveTo(cx - 22, 194, cx - 26, 164);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // 白い歯＆ピンクの舌
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(cx - 20, 166, 40, 7);
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath(); ctx.ellipse(cx, 186, 13, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      /* ユニフォーム胴体用Canvasテクスチャ（正面 u=0.5 胸番号＆エンブレム、背面 u=0/1 背番号！） */
+      function makeUniformTexture(uniformObj, number = '10', isKeeper = false) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+
+        if (isKeeper) {
+          const g = ctx.createLinearGradient(0, 0, 0, 256);
+          g.addColorStop(0, '#fb923c');
+          g.addColorStop(1, '#ea580c');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 512, 256);
+          // Vライン＆黒襟
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 14;
+          ctx.beginPath(); ctx.moveTo(170, 55); ctx.lineTo(256, 118); ctx.lineTo(342, 55); ctx.stroke();
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(0, 0, 512, 28);
+          ctx.font = '900 58px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 8; ctx.strokeStyle = '#2b1d1a'; ctx.fillStyle = '#ffffff';
+          ctx.strokeText('GK', 256, 185); ctx.fillText('GK', 256, 185);
+          ctx.strokeText('1', 0, 175); ctx.fillText('1', 0, 175);
+          ctx.strokeText('1', 512, 175); ctx.fillText('1', 512, 175);
+        } else {
+          const isJapan = uniformObj.id === 'u_japan';
+          const isRainbow = uniformObj.id === 'u_rainbow';
+          const isBlack = uniformObj.id === 'u_black';
+
+          if (isRainbow) {
+            const rg = ctx.createLinearGradient(0, 0, 512, 256);
+            rg.addColorStop(0, '#fb7185');
+            rg.addColorStop(0.25, '#facc15');
+            rg.addColorStop(0.5, '#4ade80');
+            rg.addColorStop(0.75, '#38bdf8');
+            rg.addColorStop(1, '#a855f7');
+            ctx.fillStyle = rg;
+          } else {
+            ctx.fillStyle = uniformObj.main;
+          }
+          ctx.fillRect(0, 0, 512, 256);
+
+          // 襟ライン
+          ctx.fillStyle = isJapan ? '#ef4444' : isBlack ? '#facc15' : '#ffffff';
+          ctx.fillRect(0, 0, 512, 26);
+
+          if (isJapan) {
+            // サムライブルー折り紙風幾何学模様＆日の丸エンブレム
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+            ctx.beginPath(); ctx.moveTo(160, 40); ctx.lineTo(240, 140); ctx.lineTo(180, 220); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(350, 50); ctx.lineTo(280, 150); ctx.lineTo(360, 210); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(298, 52, 46, 30);
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath(); ctx.arc(321, 67, 9.5, 0, Math.PI * 2); ctx.fill();
+          } else if (isBlack) {
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 12;
+            ctx.beginPath(); ctx.moveTo(168, 52); ctx.lineTo(256, 108); ctx.lineTo(344, 52); ctx.stroke();
+          } else {
+            // 通常ユニフォームの胸バッジ
+            ctx.fillStyle = uniformObj.sub;
+            ctx.beginPath(); ctx.arc(315, 74, 16, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // 正面の胸番号（u = 0.5 → x = 256）
+          ctx.font = '900 76px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 10;
+          ctx.strokeStyle = '#1e293b';
+          ctx.fillStyle = uniformObj.sub || '#ffffff';
+          ctx.strokeText(String(number), 256, 194);
+          ctx.fillText(String(number), 256, 194);
+
+          // 背面の大きな背番号（u = 0 / 1 の継ぎ目中心に描画して後ろ姿でもくっきり見える！）
+          ctx.font = '900 104px sans-serif';
+          ctx.lineWidth = 12;
+          ctx.strokeText(String(number), 0, 184);
+          ctx.fillText(String(number), 0, 184);
+          ctx.strokeText(String(number), 512, 184);
+          ctx.fillText(String(number), 512, 184);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      /* サッカーボール全6種の3D用テクスチャ生成 */
+      function makeBallTexture(ballObj) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+        const t = ballObj ? ballObj.type : 'normal';
+
+        if (t === 'star') {
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(0, 0, 512, 256);
+          const drawStar = (cx, cy, r) => {
+            ctx.fillStyle = '#f59e0b';
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            for (let i = 0; i < 10; i++) {
+              const rad = i % 2 === 0 ? r : r * 0.45;
+              const a = (Math.PI * i) / 5 - Math.PI / 2;
+              ctx[i === 0 ? 'moveTo' : 'lineTo'](cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+            }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+          };
+          drawStar(128, 128, 54); drawStar(384, 128, 54);
+          drawStar(256, 56, 30); drawStar(256, 200, 30);
+        } else if (t === 'fire') {
+          const g = ctx.createLinearGradient(0, 0, 0, 256);
+          g.addColorStop(0, '#fef08a');
+          g.addColorStop(0.45, '#f97316');
+          g.addColorStop(1, '#b91c1c');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.fillStyle = '#fef08a';
+          for (let i = 0; i < 8; i++) {
+            const x = i * 64 + 32;
+            ctx.beginPath(); ctx.moveTo(x, 42); ctx.quadraticCurveTo(x + 26, 128, x, 214); ctx.quadraticCurveTo(x - 26, 128, x, 42); ctx.fill();
+          }
+        } else if (t === 'rainbow') {
+          const g = ctx.createLinearGradient(0, 0, 512, 0);
+          g.addColorStop(0, '#f43f5e');
+          g.addColorStop(0.2, '#facc15');
+          g.addColorStop(0.4, '#22c55e');
+          g.addColorStop(0.6, '#38bdf8');
+          g.addColorStop(0.8, '#a855f7');
+          g.addColorStop(1, '#f43f5e');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          ctx.lineWidth = 8;
+          for (let y = 64; y < 256; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+        } else if (t === 'gold') {
+          const g = ctx.createLinearGradient(0, 0, 512, 256);
+          g.addColorStop(0, '#fef08a');
+          g.addColorStop(0.5, '#facc15');
+          g.addColorStop(1, '#ca8a04');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.strokeStyle = '#a16207';
+          ctx.lineWidth = 6;
+          for (let x = 64; x < 512; x += 128) {
+            ctx.fillStyle = 'rgba(254, 249, 195, 0.7)';
+            ctx.beginPath(); ctx.arc(x, 128, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+        } else if (t === 'galaxy') {
+          const g = ctx.createLinearGradient(0, 0, 512, 256);
+          g.addColorStop(0, '#1e1b4b');
+          g.addColorStop(0.5, '#4c1d95');
+          g.addColorStop(1, '#0f172a');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.6)';
+          ctx.lineWidth = 14;
+          ctx.beginPath(); ctx.moveTo(0, 180); ctx.bezierCurveTo(170, 60, 340, 210, 512, 90); ctx.stroke();
+          const starColors = ['#fde047', '#38bdf8', '#f472b6', '#ffffff'];
+          for (let i = 0; i < 42; i++) {
+            ctx.fillStyle = starColors[i % starColors.length];
+            ctx.beginPath();
+            ctx.arc((i * 73) % 512, (i * 47 + 20) % 236, (i % 4) + 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          // 王道白黒サッカーボール
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, 512, 256);
+          const drawPent = (cx, cy, r) => {
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+              const a = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+              ctx[i === 0 ? 'moveTo' : 'lineTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+            }
+            ctx.closePath(); ctx.fill();
+          };
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 4;
+          const pts = [[64, 72], [192, 72], [320, 72], [448, 72], [128, 184], [256, 184], [384, 184], [0, 184], [512, 184]];
+          pts.forEach(([x, y]) => {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 64, y + 112); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 64, y + 112); ctx.stroke();
+          });
+          pts.forEach(([x, y]) => drawPent(x, y, 28));
+          drawPent(256, 12, 26);
+          drawPent(256, 244, 26);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      /* --- 3Dちびキャラ選手／キーパー生成（2.2頭身・関節アニメーション対応） --- */
+      function createChibiCharacter(uniformObj, spikeObj, number = '10', variant = 0, isKeeper = false) {
+        const root = new THREE.Group();
+
+        // 地面のソフト丸影
+        const shadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.5, 1.5),
+          new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+        );
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.y = 0.02;
+        root.add(shadow);
+
+        const bodyRoot = new THREE.Group();
+        root.add(bodyRoot);
+
+        const skinMat = makeToonMat('#ffe0bd');
+        const hairColors = ['#5c3a21', '#854d27', '#263447', '#b45a20'];
+        const hairMat = makeToonMat(isKeeper ? '#1e293b' : hairColors[variant % hairColors.length]);
+        const shortsColor = isKeeper ? '#1e293b' : (uniformObj.shorts || '#1e3a8a');
+        const shortsMat = makeToonMat(shortsColor);
+        const sockColor = isKeeper ? '#1e293b' : (uniformObj.main === 'url(#grad-rainbow)' ? '#38bdf8' : uniformObj.main);
+        const sockMat = makeToonMat(sockColor);
+        const spikeMat = makeToonMat(isKeeper ? '#f97316' : (spikeObj.color || '#f8fafc'));
+        const spikeAccentMat = makeToonMat(isKeeper ? '#fef08a' : (spikeObj.accent || '#334155'));
+
+        // 胴体（ユニフォームテクスチャ付き・パンツとZファイティングしない寸法設計）
+        const uniformTex = makeUniformTexture(uniformObj, number, isKeeper);
+        const torsoMat = new THREE.MeshToonMaterial({ map: uniformTex, gradientMap: toonGradMap });
+        const torsoGeo = new THREE.CylinderGeometry(0.35, 0.44, 0.64, 22, 1, false, Math.PI, Math.PI * 2);
+        const torso = new THREE.Mesh(torsoGeo, torsoMat);
+        torso.position.y = 0.98;
+        bodyRoot.add(torso);
+
+        // パンツ（胴体よりわずかに内側・下に配置して裾のチラつきを完全防止）
+        const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.41, 0.28, 20), shortsMat);
+        shorts.position.y = 0.56;
+        bodyRoot.add(shorts);
+
+        // 頭グループ（首ピボット）
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 1.66;
+        bodyRoot.add(headGroup);
+
+        // ぷっくり丸顔（phiStart = -PI/2 で正面 +Z にアニメ顔が鏡反転なしで貼られる）
+        const faceTex = makeFaceTexture(variant, isKeeper);
+        const headGeo = new THREE.SphereGeometry(0.56, 26, 20, -Math.PI / 2, Math.PI * 2);
+        const headMesh = new THREE.Mesh(headGeo, new THREE.MeshToonMaterial({ map: faceTex, gradientMap: toonGradMap }));
+        headGroup.add(headMesh);
+
+        // 左右の丸い耳
+        [-0.53, 0.53].forEach(ex => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), skinMat);
+          ear.position.set(ex, -0.02, -0.02);
+          headGroup.add(ear);
+        });
+
+        // 3D立体ヘア / キーパーキャップ
+        if (isKeeper) {
+          // 後ろかぶりキャップ
+          const capDome = new THREE.Mesh(
+            new THREE.SphereGeometry(0.585, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.53),
+            makeToonMat('#1e293b')
+          );
+          capDome.position.y = 0.05;
+          headGroup.add(capDome);
+          // 後ろ向き赤いツバ
+          const brim = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.34), makeToonMat('#ef4444'));
+          brim.position.set(0, 0.12, -0.52);
+          brim.rotation.x = 0.16;
+          headGroup.add(brim);
+          // 正面黄色エンブレム
+          const badge = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), makeToonMat('#facc15'));
+          badge.position.set(0, 0.32, 0.50);
+          badge.scale.set(1, 1, 0.4);
+          headGroup.add(badge);
+          // はみ出たツンツン前髪
+          [-0.22, 0, 0.22].forEach((bx, i) => {
+            const bang = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 8), hairMat);
+            bang.position.set(bx, 0.16, 0.49);
+            bang.rotation.x = Math.PI - 0.3;
+            bang.rotation.z = (i - 1) * -0.15;
+            headGroup.add(bang);
+          });
+        } else {
+          // 後ろ〜頭頂を包む立体ヘアキャップ
+          const hairCap = new THREE.Mesh(
+            new THREE.SphereGeometry(0.60, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+            hairMat
+          );
+          hairCap.position.set(0, 0.05, -0.04);
+          hairCap.rotation.x = -0.24;
+          headGroup.add(hairCap);
+          // 後ろ髪ボリューム
+          const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.56, 18, 14), hairMat);
+          hairBack.position.set(0, -0.02, -0.15);
+          headGroup.add(hairBack);
+          // ふっくら丸みのあるアニメ調前髪の房（顔にめり込まず立体的に映える）
+          const bangs = [
+            { x: -0.34, y: 0.27, z: 0.44, rz: 0.35, sx: 0.14, sy: 0.19, sz: 0.10 },
+            { x: -0.14, y: 0.32, z: 0.51, rz: 0.12, sx: 0.15, sy: 0.20, sz: 0.10 },
+            { x:  0.12, y: 0.32, z: 0.51, rz: -0.12, sx: 0.15, sy: 0.20, sz: 0.10 },
+            { x:  0.34, y: 0.27, z: 0.44, rz: -0.35, sx: 0.14, sy: 0.19, sz: 0.10 }
+          ];
+          bangs.forEach(b => {
+            const tuft = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), hairMat);
+            tuft.scale.set(b.sx, b.sy, b.sz);
+            tuft.position.set(b.x, b.y, b.z);
+            tuft.rotation.set(0.22, 0, b.rz);
+            headGroup.add(tuft);
+          });
+          // てっぺんの元気なアホ毛（主人公＆味方1）
+          if (variant === 0 || variant === 1) {
+            const spike1 = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.28, 10), hairMat);
+            spike1.position.set(0.06, 0.66, 0.04);
+            spike1.rotation.z = -0.28;
+            headGroup.add(spike1);
+            const spike2 = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 10), hairMat);
+            spike2.position.set(-0.08, 0.64, 0.06);
+            spike2.rotation.z = 0.3;
+            headGroup.add(spike2);
+          }
+          // 味方2：黄色スポーツヘアバンド
+          if (variant === 2) {
+            const band = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.055, 8, 24), makeToonMat('#facc15'));
+            band.position.set(0, 0.24, 0.0);
+            band.rotation.x = Math.PI / 2 + 0.12;
+            headGroup.add(band);
+          }
+        }
+
+        // 左右の腕（肩ピボット）
+        const sleeveColor = isKeeper ? '#f97316' : (uniformObj.main === 'url(#grad-rainbow)' ? '#38bdf8' : uniformObj.main);
+        const sleeveMat = makeToonMat(sleeveColor);
+        const gloveMat = makeToonMat('#fde047');
+
+        function buildArm(side) {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.42, 1.18, 0);
+          const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.24, 12), sleeveMat);
+          sleeve.position.y = -0.10;
+          pivot.add(sleeve);
+          const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.30, 12), isKeeper ? sleeveMat : skinMat);
+          lower.position.y = -0.32;
+          pivot.add(lower);
+          if (isKeeper) {
+            // どでかい立体キーパーグローブ
+            const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.09, 10), makeToonMat('#1e293b'));
+            wrist.position.y = -0.45;
+            pivot.add(wrist);
+            const glove = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 12), gloveMat);
+            glove.scale.set(1.05, 1.18, 0.65);
+            glove.position.set(0, -0.58, 0.04);
+            pivot.add(glove);
+          } else {
+            const hand = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), skinMat);
+            hand.position.y = -0.48;
+            pivot.add(hand);
+          }
+          pivot.rotation.z = side * (isKeeper ? 0.95 : 0.36);
+          return pivot;
+        }
+        const leftArm = buildArm(-1);
+        const rightArm = buildArm(1);
+        bodyRoot.add(leftArm, rightArm);
+
+        // 左右の脚（股関節ピボット）＋立体スパイク
+        function buildLeg(side) {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.20, 0.52, 0);
+          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 0.22, 12), skinMat);
+          thigh.position.y = -0.11;
+          pivot.add(thigh);
+          const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.10, 0.24, 12), sockMat);
+          sock.position.y = -0.32;
+          pivot.add(sock);
+          const sockStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.045, 12), makeToonMat('#ffffff'));
+          sockStripe.position.y = -0.24;
+          pivot.add(sockStripe);
+          // 立体スパイク
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.36), spikeMat);
+          shoe.position.set(0, -0.46, 0.08);
+          pivot.add(shoe);
+          const toe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), spikeMat);
+          toe.scale.set(1, 0.65, 1.1);
+          toe.position.set(0, -0.46, 0.23);
+          pivot.add(toe);
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.04, 0.38), makeToonMat('#ffffff'));
+          sole.position.set(0, -0.52, 0.08);
+          pivot.add(sole);
+          const accent = new THREE.Mesh(new THREE.BoxGeometry(0.235, 0.045, 0.18), spikeAccentMat);
+          accent.position.set(0, -0.45, 0.08);
+          pivot.add(accent);
+          return { pivot, sock, shoe, toe, accent };
+        }
+        const leftLeg = buildLeg(-1);
+        const rightLeg = buildLeg(1);
+        bodyRoot.add(leftLeg.pivot, rightLeg.pivot);
+
+        return {
+          root, shadow, bodyRoot, headGroup, torso, shorts,
+          leftArm, rightArm, leftLeg, rightLeg,
+          sleeveMat, sockMat, spikeMat, spikeAccentMat, shortsMat, torsoMat
+        };
+      }
+
+      /* 装備変更時に主人公のユニフォーム・スパイクをリアルタイム更新 */
+      function updateHeroAppearance() {
+        if (!hero) return;
+        const u = getEquippedUniform();
+        const s = getEquippedSpike();
+        const newTex = makeUniformTexture(u, '10', false);
+        if (hero.torsoMat.map) hero.torsoMat.map.dispose();
+        hero.torsoMat.map = newTex;
+        hero.torsoMat.needsUpdate = true;
+
+        const mainCol = u.main === 'url(#grad-rainbow)' ? '#38bdf8' : u.main;
+        hero.sleeveMat.color.set(mainCol);
+        hero.sockMat.color.set(mainCol);
+        hero.shortsMat.color.set(u.shorts || '#1e3a8a');
+        hero.spikeMat.color.set(s.color || '#f8fafc');
+        hero.spikeAccentMat.color.set(s.accent || '#334155');
+      }
+
+      /* --- 3Dサッカーボール生成＆装備更新 --- */
+      function buildBall() {
+        const group = new THREE.Group();
+        const shadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.95, 0.95),
+          new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+        );
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.y = 0.025;
+        scene.add(shadow);
+
+        const meshMat = new THREE.MeshToonMaterial({
+          map: makeBallTexture(getEquippedBall()),
+          gradientMap: toonGradMap
+        });
+        const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 18), meshMat);
+        group.add(mesh);
+
+        // レアボール用3Dオーラ（ギャラクシーリング・ファイア炎リング・パーフェクト発光）
+        const galaxyRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.52, 0.045, 8, 28),
+          new THREE.MeshBasicMaterial({ color: '#e879f9', transparent: true, opacity: 0.78 })
+        );
+        galaxyRing.rotation.set(1.2, 0.3, 0);
+        galaxyRing.visible = false;
+        group.add(galaxyRing);
+
+        const fireAura = new THREE.Mesh(
+          new THREE.SphereGeometry(0.45, 16, 12),
+          new THREE.MeshBasicMaterial({ color: '#f97316', transparent: true, opacity: 0.32, wireframe: false })
+        );
+        fireAura.visible = false;
+        group.add(fireAura);
+
+        const perfectGlow = new THREE.Mesh(
+          new THREE.SphereGeometry(0.49, 16, 12),
+          new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.42 })
+        );
+        perfectGlow.visible = false;
+        group.add(perfectGlow);
+
+        scene.add(group);
+        ball = { group, mesh, meshMat, shadow, galaxyRing, fireAura, perfectGlow };
+        updateBallAppearance();
+      }
+
+      function updateBallAppearance() {
+        if (!ball) return;
+        const b = getEquippedBall();
+        const newTex = makeBallTexture(b);
+        if (ball.meshMat.map) ball.meshMat.map.dispose();
+        ball.meshMat.map = newTex;
+        ball.meshMat.needsUpdate = true;
+        ball.galaxyRing.visible = b.type === 'galaxy';
+        ball.fireAura.visible = b.type === 'fire';
+      }
+
+      /* --- 3Dスタジアム環境（青空・雲・観客スタンド・照明・芝生ピッチ） --- */
+      function buildStadium() {
+        // 芝生ピッチ
+        const pitch = new THREE.Mesh(
+          new THREE.PlaneGeometry(46, 56),
+          new THREE.MeshLambertMaterial({ map: makePitchTexture() })
+        );
+        pitch.rotation.x = -Math.PI / 2;
+        pitch.position.set(0, 0, -2);
+        scene.add(pitch);
+
+        // カラフルフェンス看板（奥）
+        const boardColors = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#2563eb', '#f59e0b'];
+        boardColors.forEach((col, i) => {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.15, 0.35), makeToonMat(col));
+          b.position.set(-14.5 + i * 5.8, 0.58, -10.8);
+          scene.add(b);
+        });
+
+        // 観客スタンド（奥3段）
+        for (let r = 0; r < 3; r++) {
+          const tier = new THREE.Mesh(new THREE.BoxGeometry(38, 1.1, 2.2), makeToonMat(r % 2 === 0 ? '#1e40af' : '#1d4ed8'));
+          tier.position.set(0, 1.0 + r * 1.05, -12.6 - r * 1.9);
+          scene.add(tier);
+        }
+        // スタンド屋根
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(40, 0.45, 5.2), makeToonMat('#f8fafc'));
+        roof.position.set(0, 6.2, -14.8);
+        roof.rotation.x = 0.12;
+        scene.add(roof);
+
+        // カラフルな観客ドット（軽量な小スフィア）
+        const fanColors = ['#facc15', '#fb7185', '#38bdf8', '#ffffff', '#4ade80'];
+        const fanGeo = new THREE.SphereGeometry(0.32, 8, 6);
+        const fanMats = fanColors.map(c => new THREE.MeshBasicMaterial({ color: c }));
+        for (let i = 0; i < 42; i++) {
+          const row = i % 3;
+          const m = new THREE.Mesh(fanGeo, fanMats[i % fanMats.length]);
+          m.position.set(-15.5 + (i * 0.76), 1.85 + row * 1.05, -12.2 - row * 1.9);
+          scene.add(m);
+        }
+
+        // 左右のスタジアム照明タワー
+        [-11.5, 11.5].forEach(lx => {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.30, 10, 10), makeToonMat('#94a3b8'));
+          pole.position.set(lx, 5, -13.5);
+          scene.add(pole);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 0.5), makeToonMat('#e2e8f0'));
+          head.position.set(lx, 10.2, -13.3);
+          head.rotation.x = 0.25;
+          scene.add(head);
+          const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.0), new THREE.MeshBasicMaterial({ color: '#fef9c3' }));
+          glow.position.set(lx, 10.15, -13.02);
+          glow.rotation.x = 0.25;
+          scene.add(glow);
+        });
+
+        // 青空の太陽
+        const sun = new THREE.Mesh(new THREE.SphereGeometry(2.1, 16, 12), new THREE.MeshBasicMaterial({ color: '#fde047' }));
+        sun.position.set(11, 14, -28);
+        scene.add(sun);
+
+        // ふわふわ3D入道雲
+        cloudsGroup = new THREE.Group();
+        const cloudMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.92 });
+        const cloudDefs = [
+          { x: -10, y: 10.5, z: -24, s: 1.2 },
+          { x: 3, y: 12.0, z: -28, s: 1.4 },
+          { x: 14, y: 9.8, z: -22, s: 1.0 },
+          { x: -3, y: 9.2, z: -20, s: 0.9 }
+        ];
+        cloudDefs.forEach(cd => {
+          const cg = new THREE.Group();
+          [[0, 0, 0, 1.3], [-1.1, -0.25, 0, 0.95], [1.15, -0.2, 0, 1.0], [0.4, 0.45, -0.2, 0.9]].forEach(([x, y, z, r]) => {
+            const p = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), cloudMat);
+            p.position.set(x, y, z);
+            cg.add(p);
+          });
+          cg.position.set(cd.x, cd.y, cd.z);
+          cg.scale.setScalar(cd.s);
+          cloudsGroup.add(cg);
+        });
+        scene.add(cloudsGroup);
+      }
+
+      /* --- 3D立体ゴール（太い白ポスト＋揺れる立体ネット） --- */
+      function buildGoal() {
+        goalGroup = new THREE.Group();
+        goalGroup.position.set(0, 0, -4.6);
+
+        const postMat = makeToonMat('#ffffff');
+        const W = 6.2, H = 3.15, D = 2.0;
+        const r = 0.11;
+
+        // 左右ポスト＆クロスバー
+        const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H, 12), postMat);
+        leftPost.position.set(-W / 2, H / 2, 0);
+        const rightPost = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H, 12), postMat);
+        rightPost.position.set(W / 2, H / 2, 0);
+        const crossBar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, W + r * 2, 12), postMat);
+        crossBar.rotation.z = Math.PI / 2;
+        crossBar.position.set(0, H, 0);
+
+        // 奥のサポートフレーム
+        const backMat = makeToonMat('#e2e8f0');
+        const backBarTop = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, W, 10), backMat);
+        backBarTop.rotation.z = Math.PI / 2;
+        backBarTop.position.set(0, H - 0.15, -D);
+        const backBarBot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, W, 10), backMat);
+        backBarBot.rotation.z = Math.PI / 2;
+        backBarBot.position.set(0, 0.06, -D);
+
+        goalGroup.add(leftPost, rightPost, crossBar, backBarTop, backBarBot);
+
+        // 揺れる立体ネット
+        goalNetGroup = new THREE.Group();
+        const netMat = new THREE.MeshBasicMaterial({
+          map: makeNetTexture(),
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const backNet = new THREE.Mesh(new THREE.PlaneGeometry(W, H), netMat);
+        backNet.position.set(0, H / 2, -D);
+        const topNet = new THREE.Mesh(new THREE.PlaneGeometry(W, D), netMat);
+        topNet.rotation.x = Math.PI / 2;
+        topNet.position.set(0, H - 0.05, -D / 2);
+        const leftNet = new THREE.Mesh(new THREE.PlaneGeometry(D, H), netMat);
+        leftNet.rotation.y = Math.PI / 2;
+        leftNet.position.set(-W / 2, H / 2, -D / 2);
+        const rightNet = new THREE.Mesh(new THREE.PlaneGeometry(D, H), netMat);
+        rightNet.rotation.y = Math.PI / 2;
+        rightNet.position.set(W / 2, H / 2, -D / 2);
+
+        goalNetGroup.add(backNet, topNet, leftNet, rightNet);
+        goalGroup.add(goalNetGroup);
+
+        goalGroup.visible = false;
+        scene.add(goalGroup);
+      }
+
+      /* --- 3D立体コーン3つ（ドリブル用） --- */
+      function buildCones() {
+        const coneTex = makeConeTexture();
+        const coneMat = new THREE.MeshToonMaterial({ map: coneTex, gradientMap: toonGradMap });
+        const baseMat = makeToonMat('#ea580c');
+        cones = DRIBBLE_CONE_X.map(cx => {
+          const g = new THREE.Group();
+          const sh = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.5, 1.5),
+            new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+          );
+          sh.rotation.x = -Math.PI / 2;
+          sh.position.y = 0.02;
+          g.add(sh);
+
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.14, 1.05), baseMat);
+          base.position.y = 0.07;
+          g.add(base);
+
+          const body = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.35, 18), coneMat);
+          body.position.y = 0.78;
+          g.add(body);
+
+          g.position.set(cx, 0, -3.1);
+          g.visible = false;
+          scene.add(g);
+          return g;
+        });
+      }
+
+      /* --- リフティング用3D判定リング --- */
+      function buildLiftingRings() {
+        liftingRingsGroup = new THREE.Group();
+        const niceRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.95, 0.045, 8, 32),
+          new THREE.MeshBasicMaterial({ color: '#4ade80', transparent: true, opacity: 0.45 })
+        );
+        niceRing.rotation.x = Math.PI / 2;
+        niceRing.position.y = 1.65;
+
+        const perfectRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.88, 0.065, 10, 32),
+          new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.75 })
+        );
+        perfectRing.rotation.x = Math.PI / 2;
+        perfectRing.position.y = 1.15;
+
+        liftingRingsGroup.add(niceRing, perfectRing);
+        liftingRingsGroup.visible = false;
+        scene.add(liftingRingsGroup);
+      }
+
+      /* --- 3D星パーティクルプール初期化 --- */
+      function buildParticles() {
+        const geo = new THREE.OctahedronGeometry(0.14, 0);
+        const colors = ['#fde047', '#fb923c', '#38bdf8', '#f472b6', '#4ade80', '#ffffff'];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const mat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 0 });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.visible = false;
+          scene.add(mesh);
+          particles.push({ mesh, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1, spin: 6 });
+        }
+      }
+
+      function spawnBurst(x, y, z, count = 20) {
+        if (!ready) return;
+        let spawned = 0;
+        for (let i = 0; i < particles.length && spawned < count; i++) {
+          const p = particles[i];
+          if (p.life <= 0) {
+            p.life = 0.75 + Math.random() * 0.45;
+            p.maxLife = p.life;
+            p.mesh.position.set(x, y, z);
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 2.0 + Math.random() * 4.2;
+            p.vx = Math.cos(angle) * speed;
+            p.vy = 2.8 + Math.random() * 4.2;
+            p.vz = Math.sin(angle) * speed;
+            p.mesh.scale.setScalar(0.85 + Math.random() * 0.85);
+            p.mesh.visible = true;
+            p.mesh.material.opacity = 1;
+            spawned++;
+          }
+        }
+      }
+
+      function spawnTrail(x, y, z) {
+        if (!ready) return;
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (p.life <= 0) {
+            p.life = 0.28;
+            p.maxLife = 0.28;
+            p.mesh.position.set(x + (Math.random() - 0.5) * 0.2, y + (Math.random() - 0.5) * 0.2, z);
+            p.vx = (Math.random() - 0.5) * 0.6;
+            p.vy = 0.4 + Math.random() * 0.5;
+            p.vz = (Math.random() - 0.5) * 0.6;
+            p.mesh.scale.setScalar(0.65);
+            p.mesh.visible = true;
+            p.mesh.material.opacity = 0.9;
+            break;
+          }
+        }
+      }
+
+      /* --- 縦向き（Fire HD 8）＆横向きレスポンシブカメラ調整 --- */
+      function setCameraForMode(m) {
+        const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        const isPortrait = aspect < 0.95;
+        camera.fov = isPortrait ? 52 : 44;
+        camera.updateProjectionMatrix();
+
+        if (m === 'home') {
+          camPosTarget.set(0, 2.25, isPortrait ? 6.6 : 5.6);
+          camLookTarget.set(0, 1.15, 0);
+        } else if (m === 'pass') {
+          camPosTarget.set(0, isPortrait ? 5.4 : 4.6, isPortrait ? 10.3 : 8.8);
+          camLookTarget.set(0, 0.95, -0.7);
+        } else if (m === 'dribble') {
+          camPosTarget.set(0, isPortrait ? 5.5 : 4.7, isPortrait ? 10.3 : 8.8);
+          camLookTarget.set(0, 0.85, -0.7);
+        } else if (m === 'shoot') {
+          camPosTarget.set(0, isPortrait ? 3.55 : 3.0, isPortrait ? 9.6 : 8.2);
+          camLookTarget.set(0, 1.55, -4.0);
+        } else if (m === 'lifting') {
+          camPosTarget.set(0, 2.55, isPortrait ? 7.6 : 6.4);
+          camLookTarget.set(0, 1.95, 0);
+        } else if (m === 'pk') {
+          camPosTarget.set(0, isPortrait ? 3.0 : 2.6, isPortrait ? 9.3 : 8.0);
+          camLookTarget.set(0, 1.55, -3.8);
+        } else if (m === 'celebrate') {
+          camPosTarget.set(0, 2.3, isPortrait ? 6.4 : 5.4);
+          camLookTarget.set(0, 1.15, 0);
+        } else {
+          // backdrop（きせかえ・ずかん等）
+          camPosTarget.set(0, 4.5, 9.5);
+          camLookTarget.set(0, 1.2, -3.0);
+        }
+      }
+
+      /* --- モード切替（画面ごとに3D配置を即座にセットアップ） --- */
+      function setMode(newMode) {
+        if (!ready) return;
+        mode = newMode;
+        camZoomTimer = 0;
+
+        // 全オブジェクトを一旦リセット
+        goalGroup.visible = false;
+        keeper.root.visible = false;
+        teammates.forEach(m => m.root.visible = false);
+        cones.forEach(c => c.visible = false);
+        liftingRingsGroup.visible = false;
+        hero.root.visible = true;
+        ball.group.visible = true;
+        ball.shadow.visible = true;
+        ball.perfectGlow.visible = false;
+
+        heroAction = { type: 'idle', t: 0, dur: 0.6, startX: 0, startZ: 0, targetX: 0, targetZ: 0, jumpH: 0, dir: 1, faceYaw: 0 };
+        keeperAction = { type: 'idle', t: 0, dur: 0.55, targetX: 0, targetY: 0, tiltZ: 0 };
+        ballAction = { type: 'idle', t: 0, dur: 0.5, sx: 0, sy: 0.36, sz: 0, ex: 0, ey: 0.36, ez: 0, arc: 0, spinSpeed: 0, trail: false };
+        mateActions.forEach(a => { a.type = 'idle'; a.t = 0; });
+        coneWobble = [0, 0, 0];
+
+        // 関節リセット
+        resetCharacterPose(hero);
+        resetCharacterPose(keeper);
+        teammates.forEach(resetCharacterPose);
+
+        if (mode === 'home' || mode === 'celebrate') {
+          hero.root.position.set(0, 0, 0.2);
+          hero.root.rotation.y = 0;
+          heroAction.faceYaw = 0;
+          ball.group.position.set(0.95, 0.36, 0.72);
+          if (mode === 'celebrate') {
+            heroAction = { type: 'happy', t: 0, dur: 1.4, faceYaw: 0 };
+            spawnBurst(0, 2.0, 0.2, 32);
+          }
+        } else if (mode === 'pass') {
+          hero.root.position.set(0, 0, 3.4);
+          hero.root.rotation.y = Math.PI; // 奥の味方の方を向く
+          heroAction.faceYaw = Math.PI;
+          ball.group.position.set(0.45, 0.36, 2.75);
+          teammates.forEach((m, i) => {
+            m.root.visible = true;
+            m.root.position.set(PASS_MATE_X[i], 0, -3.2);
+            m.root.rotation.y = 0; // 手前を向いて待つ
+          });
+        } else if (mode === 'dribble') {
+          hero.root.position.set(0, 0, 3.5);
+          hero.root.rotation.y = Math.PI;
+          heroAction.faceYaw = Math.PI;
+          ball.group.position.set(0.42, 0.36, 2.85);
+          cones.forEach((c, i) => {
+            c.visible = true;
+            c.position.set(DRIBBLE_CONE_X[i], 0, -3.1);
+            c.rotation.set(0, 0, 0);
+          });
+        } else if (mode === 'shoot') {
+          goalGroup.visible = true;
+          keeper.root.visible = true;
+          keeper.root.position.set(0, 0, -4.1);
+          keeper.root.rotation.y = 0;
+          // ゴール＆キーパーと頭が重ならない左斜めの構え位置
+          hero.root.position.set(-1.05, 0, 3.65);
+          hero.root.rotation.y = Math.PI - 0.22;
+          heroAction.faceYaw = Math.PI - 0.22;
+          ball.group.position.set(0, 0.36, 2.55);
+        } else if (mode === 'lifting') {
+          liftingRingsGroup.visible = true;
+          liftingRingsGroup.position.set(0.32, 0, 0.85);
+          hero.root.position.set(-0.22, 0, -0.15);
+          hero.root.rotation.y = 0.18;
+          heroAction.faceYaw = 0.18;
+          ball.group.position.set(0.32, 0.9, 0.85);
+        } else if (mode === 'pk') {
+          goalGroup.visible = true;
+          keeper.root.visible = true;
+          keeper.root.position.set(0, 0, -4.1);
+          keeper.root.rotation.y = 0;
+          hero.root.position.set(-1.25, 0, 3.9);
+          hero.root.rotation.y = Math.PI - 0.32;
+          heroAction.faceYaw = Math.PI - 0.32;
+          ball.group.position.set(0, 0.36, 1.95);
+        } else {
+          // backdrop
+          hero.root.visible = false;
+          ball.group.visible = false;
+          ball.shadow.visible = false;
+        }
+
+        setCameraForMode(mode);
+        // 初回はカメラを即移動して画面切替をキビキビ見せる
+        camera.position.copy(camPosTarget);
+        camLookCurrent.copy(camLookTarget);
+        camera.lookAt(camLookCurrent);
+      }
+
+      function resetCharacterPose(ch) {
+        ch.bodyRoot.position.set(0, 0, 0);
+        ch.bodyRoot.rotation.set(0, 0, 0);
+        ch.headGroup.rotation.set(0, 0, 0);
+        ch.leftLeg.pivot.rotation.set(0, 0, 0);
+        ch.rightLeg.pivot.rotation.set(0, 0, 0);
+        ch.leftArm.rotation.set(0, 0, -0.36);
+        ch.rightArm.rotation.set(0, 0, 0.36);
+      }
+
+      /* --- 3D座標 → ステージ内2Dピクセル座標投影（シュートの的の自動配置用） --- */
+      function projectWorldToElement(wx, wy, wz, targetEl) {
+        if (!ready || !targetEl) return null;
+        camera.updateMatrixWorld();
+        const v = new THREE.Vector3(wx, wy, wz);
+        v.project(camera);
+        const screenX = (v.x * 0.5 + 0.5) * window.innerWidth;
+        const screenY = (-v.y * 0.5 + 0.5) * window.innerHeight;
+        const rect = targetEl.getBoundingClientRect();
+        return { x: screenX - rect.left, y: screenY - rect.top };
+      }
+
+      function getShootTargetScreenPositions(stageEl) {
+        if (!ready) return null;
+        // 投影前にゴール視点のカメラ位置を確定させてズレを防ぐ
+        camera.position.copy(camPosTarget);
+        camera.lookAt(camLookTarget);
+        return SHOOT_TARGET_WORLD.map(pt => projectWorldToElement(pt.x, pt.y, pt.z, stageEl));
+      }
+
+      /* --- 各アクション演出 API --- */
+      function tapHomeJump() {
+        if (!ready || mode !== 'home') return;
+        heroAction = { type: 'happy', t: 0, dur: 0.72, faceYaw: 0 };
+        ballAction = {
+          type: 'fly', t: 0, dur: 0.65,
+          sx: 0.95, sy: 0.36, sz: 0.72,
+          ex: 0.95, ey: 0.36, ez: 0.72,
+          arc: 1.5, spinSpeed: 12, trail: false
+        };
+        spawnBurst(0.95, 1.2, 0.72, 12);
+      }
+
+      function playPass(idx, isCorrect) {
+        if (!ready) return;
+        const tx = PASS_MATE_X[idx];
+        const yaw = Math.atan2(tx - hero.root.position.x, -3.2 - hero.root.position.z);
+        heroAction = { type: 'kick', t: 0, dur: 0.48, faceYaw: yaw };
+
+        const destX = isCorrect ? tx : tx + (idx === 0 ? -1.1 : 1.1);
+        const destZ = isCorrect ? -2.55 : -2.2;
+        ballAction = {
+          type: 'fly', t: 0, dur: 0.54,
+          sx: ball.group.position.x, sy: 0.36, sz: ball.group.position.z,
+          ex: destX, ey: 0.36, ez: destZ,
+          arc: 1.35, spinSpeed: 14, trail: true,
+          onArrive: () => {
+            if (isCorrect) {
+              mateActions[idx] = { type: 'happy', t: 0, dur: 1.0 };
+              spawnBurst(tx, 1.4, -3.0, 26);
+              camZoomTimer = 0.9;
+            } else {
+              mateActions[idx] = { type: 'shake', t: 0, dur: 0.5 };
+              setTimeout(() => {
+                if (mode === 'pass') {
+                  ballAction = {
+                    type: 'fly', t: 0, dur: 0.45,
+                    sx: ball.group.position.x, sy: 0.36, sz: ball.group.position.z,
+                    ex: 0.45, ey: 0.36, ez: 2.75,
+                    arc: 0.45, spinSpeed: 8, trail: false
+                  };
+                }
+              }, 420);
+            }
+          }
+        };
+      }
+
+      function playDribble(idx, isCorrect) {
+        if (!ready) return;
+        const cx = DRIBBLE_CONE_X[idx];
+        const yaw = Math.atan2(cx - 0, -2.0 - 3.5);
+        heroAction = {
+          type: 'dribbleRun', t: 0, dur: 0.65,
+          startX: 0, startZ: 3.5,
+          targetX: cx, targetZ: -1.9,
+          faceYaw: yaw,
+          onArrive: () => {
+            if (isCorrect) {
+              // 華麗にコーンの横を抜き去るフェイント！
+              const sideX = cx + (idx === 2 ? -1.35 : 1.35);
+              heroAction = {
+                type: 'dribblePass', t: 0, dur: 0.52,
+                startX: cx, startZ: -1.9,
+                targetX: sideX, targetZ: -4.2,
+                faceYaw: Math.atan2(sideX - cx, -2.3)
+              };
+              spawnBurst(cx, 1.3, -3.1, 26);
+              camZoomTimer = 0.8;
+            } else {
+              // コーンにコツンと当たって戻る
+              coneWobble[idx] = 0.65;
+              heroAction = { type: 'bump', t: 0, dur: 0.38, faceYaw: yaw };
+              setTimeout(() => {
+                if (mode === 'dribble') {
+                  heroAction = {
+                    type: 'dribbleReturn', t: 0, dur: 0.55,
+                    startX: hero.root.position.x, startZ: hero.root.position.z,
+                    targetX: 0, targetZ: 3.5,
+                    faceYaw: Math.PI
+                  };
+                }
+              }, 420);
+            }
+          }
+        };
+      }
+
+      function playShoot(idx, isCorrect) {
+        if (!ready) return;
+        const tgt = SHOOT_TARGET_WORLD[idx];
+        const isLeft = idx % 2 === 0;
+        const isTop = idx < 2;
+        const yaw = Math.atan2(tgt.x - hero.root.position.x, tgt.z - hero.root.position.z);
+        heroAction = { type: 'kick', t: 0, dur: 0.48, faceYaw: yaw };
+
+        // キーパーダイブ方向
+        if (isCorrect) {
+          keeperAction = { type: 'dive', t: 0, dur: 0.52, targetX: isLeft ? 1.85 : -1.85, targetY: 0.35, tiltZ: isLeft ? -0.95 : 0.95 };
+        } else {
+          keeperAction = { type: 'dive', t: 0, dur: 0.45, targetX: isLeft ? -2.0 : 2.0, targetY: isTop ? 0.95 : 0.25, tiltZ: isLeft ? 1.05 : -1.05 };
+        }
+
+        ballAction = {
+          type: 'fly', t: 0, dur: 0.45,
+          sx: ball.group.position.x, sy: 0.36, sz: ball.group.position.z,
+          ex: tgt.x, ey: tgt.y, ez: isCorrect ? -5.8 : -4.1,
+          arc: isTop ? 0.9 : 0.45, spinSpeed: 18, trail: true,
+          onArrive: () => {
+            if (isCorrect) {
+              netShakeTimer = 0.65;
+              camZoomTimer = 1.0;
+              heroAction = { type: 'happy', t: 0, dur: 0.9, faceYaw: Math.PI };
+              spawnBurst(tgt.x, tgt.y, -4.5, 30);
+            } else {
+              // キーパーがボールを外側へ勢いよく弾き飛ばす！
+              const deflectX = isLeft ? -7.5 : 7.5;
+              ballAction = {
+                type: 'fly', t: 0, dur: 0.52,
+                sx: tgt.x, sy: tgt.y, sz: -4.1,
+                ex: deflectX, ey: tgt.y + 1.4, ez: -1.8,
+                arc: 1.1, spinSpeed: 24, trail: true
+              };
+              setTimeout(() => {
+                if (mode === 'shoot') {
+                  keeperAction = { type: 'idle', t: 0, dur: 0.4, targetX: 0, targetY: 0, tiltZ: 0 };
+                  keeper.root.position.set(0, 0, -4.1);
+                  keeper.bodyRoot.position.set(0, 0, 0);
+                  keeper.bodyRoot.rotation.set(0, 0, 0);
+                  ballAction.type = 'idle';
+                  ball.group.position.set(0, 0.36, 2.55);
+                }
+              }, 700);
+            }
+          }
+        };
+      }
+
+      function syncLiftingBall(ballYPercent, isGlowing, isCleared) {
+        if (!ready || mode !== 'lifting') return;
+        // 2D ballY (6%〜80%) を3D高さ (4.2〜0.36) へ変換（主人公の顔にかぶらない位置）
+        const norm = Math.max(0, Math.min(1, (80 - ballYPercent) / 74));
+        const wy = 0.36 + norm * 3.85;
+        ball.group.position.set(0.32, wy, 0.85);
+        ball.mesh.rotation.x += 0.08;
+        ball.mesh.rotation.y += 0.05;
+        ball.perfectGlow.visible = !!isGlowing || !!isCleared;
+      }
+
+      function triggerLiftingKick(ballYPercent, isPerfect, count) {
+        if (!ready || mode !== 'lifting') return;
+        const norm = Math.max(0, Math.min(1, (80 - ballYPercent) / 74));
+        const jumpH = Math.max(0.18, Math.min(1.45, norm * 1.4));
+        heroAction = { type: 'liftKick', t: 0, dur: 0.34, jumpH, dir: (count % 2 === 0 ? 1 : -1), faceYaw: 0.18 };
+        if (isPerfect) {
+          spawnBurst(0.32, ball.group.position.y, 0.85, 20);
+        } else {
+          spawnBurst(0.32, ball.group.position.y, 0.85, 8);
+        }
+      }
+
+      function triggerLiftingFail() {
+        if (!ready || mode !== 'lifting') return;
+        heroAction = { type: 'bump', t: 0, dur: 0.45, faceYaw: 0 };
+      }
+
+      function playPK(dir, keeperDir, isGoal) {
+        if (!ready) return;
+        const targetX = dir === 0 ? -2.25 : dir === 2 ? 2.25 : 0;
+        const targetY = dir === 1 ? 1.95 : 1.55;
+        const keeperX = keeperDir === 0 ? -2.15 : keeperDir === 2 ? 2.15 : 0;
+
+        // ステップ1：助走ダッシュ（390ms）
+        heroAction = {
+          type: 'pkRun', t: 0, dur: 0.38,
+          startX: -1.25, startZ: 3.9,
+          targetX: -0.25, targetZ: 2.35,
+          faceYaw: Math.atan2(1.0, -1.55),
+          onArrive: () => {
+            // ステップ2：豪快キック！
+            heroAction = { type: 'kick', t: 0, dur: 0.45, faceYaw: Math.PI };
+            keeperAction = {
+              type: 'dive', t: 0, dur: 0.46,
+              targetX: keeperX,
+              targetY: keeperDir === 1 ? 0.55 : 0.45,
+              tiltZ: keeperDir === 0 ? 1.0 : keeperDir === 2 ? -1.0 : 0
+            };
+            ballAction = {
+              type: 'fly', t: 0, dur: 0.46,
+              sx: 0, sy: 0.36, sz: 1.95,
+              ex: targetX, ey: targetY, ez: isGoal ? -5.85 : -4.05,
+              arc: 0.65, spinSpeed: 20, trail: true,
+              onArrive: () => {
+                if (isGoal) {
+                  netShakeTimer = 0.7;
+                  camZoomTimer = 1.1;
+                  heroAction = { type: 'happy', t: 0, dur: 1.0, faceYaw: Math.PI };
+                  spawnBurst(targetX, targetY, -4.5, 32);
+                } else {
+                  const deflectDir = dir === 0 ? -1 : dir === 2 ? 1 : (Math.random() < 0.5 ? -1 : 1);
+                  ballAction = {
+                    type: 'fly', t: 0, dur: 0.48,
+                    sx: targetX, sy: targetY, sz: -4.05,
+                    ex: targetX + deflectDir * 6.5, ey: targetY + 1.8, ez: -1.5,
+                    arc: 1.0, spinSpeed: 26, trail: true
+                  };
+                }
+              }
+            };
+          }
+        };
+      }
+
+      function resetPK() {
+        if (!ready) return;
+        camZoomTimer = 0;
+        heroAction = { type: 'idle', t: 0, dur: 0.5, faceYaw: Math.PI - 0.32 };
+        keeperAction = { type: 'idle', t: 0, dur: 0.5, targetX: 0, targetY: 0, tiltZ: 0 };
+        ballAction.type = 'idle';
+        resetCharacterPose(hero);
+        resetCharacterPose(keeper);
+        hero.root.position.set(-1.25, 0, 3.9);
+        hero.root.rotation.y = Math.PI - 0.32;
+        keeper.root.position.set(0, 0, -4.1);
+        ball.group.position.set(0, 0.36, 1.95);
+      }
+
+      /* --- 毎フレーム更新ループ --- */
+      function animate(now) {
+        rafId = requestAnimationFrame(animate);
+        if (document.visibilityState === 'hidden') {
+          lastTime = now;
+          return;
+        }
+        const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+        lastTime = now;
+        clockTime += dt;
+
+        // 雲のゆるやかな移動
+        if (cloudsGroup) {
+          cloudsGroup.position.x = Math.sin(clockTime * 0.18) * 1.4;
+        }
+
+        // レアボールのオーラ回転
+        if (ball && ball.group.visible) {
+          if (ball.galaxyRing.visible) ball.galaxyRing.rotation.z += dt * 1.8;
+          if (ball.fireAura.visible) {
+            const s = 1.0 + Math.sin(clockTime * 14) * 0.08;
+            ball.fireAura.scale.setScalar(s);
+          }
+          if (ball.perfectGlow.visible) {
+            const s = 1.05 + Math.sin(clockTime * 16) * 0.12;
+            ball.perfectGlow.scale.setScalar(s);
+          }
+          if (mode === 'home' && ballAction.type === 'idle') {
+            ball.mesh.rotation.y += dt * 1.5;
+            ball.group.position.y = 0.36 + Math.abs(Math.sin(clockTime * 3.0)) * 0.18;
+          }
+        }
+
+        // 主人公アニメーション更新
+        updateHero(dt);
+
+        // 味方3人アニメーション更新
+        if (mode === 'pass') {
+          teammates.forEach((m, i) => {
+            const act = mateActions[i];
+            if (act.type === 'happy') {
+              act.t += dt;
+              const p = Math.min(1, act.t / act.dur);
+              const bounce = Math.abs(Math.sin(p * Math.PI * 2));
+              m.bodyRoot.position.y = bounce * 0.95;
+              m.leftArm.rotation.z = -2.4;
+              m.rightArm.rotation.z = 2.4;
+              if (p >= 1) { act.type = 'idle'; resetCharacterPose(m); }
+            } else if (act.type === 'shake') {
+              act.t += dt;
+              const p = Math.min(1, act.t / act.dur);
+              m.headGroup.rotation.y = Math.sin(p * Math.PI * 4) * 0.45;
+              if (p >= 1) { act.type = 'idle'; m.headGroup.rotation.y = 0; }
+            } else {
+              // 元気に手を振って待つ
+              const phase = clockTime * 3.4 + i * 1.1;
+              m.bodyRoot.position.y = Math.abs(Math.sin(phase)) * 0.08;
+              m.rightArm.rotation.z = 2.1 + Math.sin(phase * 2.2) * 0.35;
+              m.leftArm.rotation.z = -0.45;
+            }
+            updateCharShadow(m);
+          });
+        }
+
+        // キーパーアニメーション更新
+        if (keeper.root.visible) {
+          if (keeperAction.type === 'dive') {
+            keeperAction.t += dt;
+            const p = Math.min(1, keeperAction.t / keeperAction.dur);
+            const ease = 1 - Math.pow(1 - p, 3);
+            keeper.root.position.x = keeperAction.targetX * ease;
+            keeper.bodyRoot.position.y = keeperAction.targetY * Math.sin(p * Math.PI * 0.85);
+            keeper.bodyRoot.rotation.z = keeperAction.tiltZ * ease;
+            keeper.leftArm.rotation.z = -2.3;
+            keeper.rightArm.rotation.z = 2.3;
+          } else {
+            // 待機中ゆらゆらステップ
+            const sway = Math.sin(clockTime * 3.8);
+            keeper.root.position.x = sway * 0.48;
+            keeper.bodyRoot.position.y = Math.abs(Math.cos(clockTime * 3.8)) * 0.14;
+            keeper.bodyRoot.rotation.z = -sway * 0.07;
+            keeper.leftArm.rotation.z = -1.15 - Math.sin(clockTime * 7.6) * 0.12;
+            keeper.rightArm.rotation.z = 1.15 + Math.sin(clockTime * 7.6) * 0.12;
+          }
+          updateCharShadow(keeper);
+        }
+
+        // コーン揺れ更新
+        cones.forEach((c, i) => {
+          if (coneWobble[i] > 0) {
+            coneWobble[i] = Math.max(0, coneWobble[i] - dt);
+            c.rotation.z = Math.sin(coneWobble[i] * 38) * 0.32 * coneWobble[i];
+          } else if (c.rotation.z !== 0) {
+            c.rotation.z = 0;
+          }
+        });
+
+        // ボール飛行物理更新
+        if (ballAction.type === 'fly') {
+          ballAction.t += dt;
+          const p = Math.min(1, ballAction.t / ballAction.dur);
+          const bx = ballAction.sx + (ballAction.ex - ballAction.sx) * p;
+          const bz = ballAction.sz + (ballAction.ez - ballAction.sz) * p;
+          const by = ballAction.sy + (ballAction.ey - ballAction.sy) * p + Math.sin(p * Math.PI) * ballAction.arc;
+          ball.group.position.set(bx, Math.max(0.36, by), bz);
+          ball.mesh.rotation.x -= dt * ballAction.spinSpeed;
+          ball.mesh.rotation.z += dt * ballAction.spinSpeed * 0.45;
+          if (ballAction.trail && Math.random() < 0.72) {
+            spawnTrail(bx, by, bz);
+          }
+          if (p >= 1) {
+            ballAction.type = 'idle';
+            const cb = ballAction.onArrive;
+            ballAction.onArrive = null;
+            if (cb) cb();
+          }
+        }
+
+        // ボールの丸影を高さに応じて伸縮・薄くする
+        if (ball && ball.group.visible) {
+          ball.shadow.position.set(ball.group.position.x, 0.025, ball.group.position.z);
+          const h = Math.max(0, ball.group.position.y - 0.36);
+          const sc = Math.max(0.32, 1.0 - h * 0.16);
+          ball.shadow.scale.setScalar(sc);
+          ball.shadow.material.opacity = Math.max(0.22, 1.0 - h * 0.18);
+        }
+
+        // ゴールネット揺れ更新
+        if (netShakeTimer > 0 && goalNetGroup) {
+          netShakeTimer = Math.max(0, netShakeTimer - dt);
+          const amp = netShakeTimer * 0.25;
+          goalNetGroup.scale.set(1 + Math.sin(netShakeTimer * 45) * amp * 0.4, 1, 1 + Math.sin(netShakeTimer * 35) * amp);
+        } else if (goalNetGroup && goalNetGroup.scale.z !== 1) {
+          goalNetGroup.scale.set(1, 1, 1);
+        }
+
+        // 3Dパーティクル更新
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (p.life > 0) {
+            p.life -= dt;
+            if (p.life <= 0) {
+              p.mesh.visible = false;
+            } else {
+              p.vy -= 9.5 * dt;
+              p.mesh.position.x += p.vx * dt;
+              p.mesh.position.y = Math.max(0.08, p.mesh.position.y + p.vy * dt);
+              p.mesh.position.z += p.vz * dt;
+              p.mesh.rotation.x += dt * p.spin;
+              p.mesh.rotation.y += dt * p.spin;
+              p.mesh.material.opacity = Math.min(1, p.life / p.maxLife);
+            }
+          }
+        }
+
+        // カメラ演出（ゴール時ズーム＆背景モードのゆるやかなパン）
+        const desiredPos = camPosTarget.clone();
+        if (mode === 'backdrop') {
+          desiredPos.x = Math.sin(clockTime * 0.28) * 3.2;
+        } else if (camZoomTimer > 0) {
+          camZoomTimer = Math.max(0, camZoomTimer - dt);
+          desiredPos.lerp(camLookTarget, 0.16);
+        }
+        camera.position.lerp(desiredPos, Math.min(1, dt * 5.5));
+        camLookCurrent.lerp(camLookTarget, Math.min(1, dt * 6.5));
+        camera.lookAt(camLookCurrent);
+
+        renderer.render(scene, camera);
+      }
+
+      function updateCharShadow(ch) {
+        const y = Math.max(0, ch.bodyRoot.position.y);
+        const sc = Math.max(0.45, 1.0 - y * 0.25);
+        ch.shadow.scale.setScalar(sc);
+        ch.shadow.material.opacity = Math.max(0.25, 1.0 - y * 0.25);
+      }
+
+      function updateHero(dt) {
+        if (!hero || !hero.root.visible) return;
+        const a = heroAction;
+
+        if (a.type === 'idle') {
+          const breath = Math.sin(clockTime * 3.4);
+          hero.bodyRoot.position.y = Math.abs(breath) * 0.06;
+          hero.headGroup.rotation.z = Math.sin(clockTime * 1.9) * 0.06;
+          hero.leftArm.rotation.z = -0.36 - breath * 0.06;
+          hero.rightArm.rotation.z = 0.36 + breath * 0.06;
+          hero.leftLeg.pivot.rotation.x = 0;
+          hero.rightLeg.pivot.rotation.x = 0;
+          hero.bodyRoot.rotation.set(0, 0, 0);
+        } else if (a.type === 'kick') {
+          a.t += dt;
+          const p = Math.min(1, a.t / a.dur);
+          hero.root.rotation.y = a.faceYaw;
+          if (p < 0.35) {
+            const k = p / 0.35;
+            hero.rightLeg.pivot.rotation.x = 0.95 * k; // 足を大きく後ろへ引く
+            hero.bodyRoot.rotation.x = -0.15 * k;
+          } else {
+            const k = (p - 0.35) / 0.65;
+            const swing = Math.sin(k * Math.PI);
+            hero.rightLeg.pivot.rotation.x = -1.25 * swing; // 豪快に振り抜く！
+            hero.bodyRoot.position.y = swing * 0.25;
+            hero.leftArm.rotation.z = -0.95 * swing - 0.36;
+            hero.rightArm.rotation.z = 0.95 * swing + 0.36;
+          }
+          if (p >= 1) { a.type = 'idle'; resetCharacterPose(hero); }
+        } else if (a.type === 'happy') {
+          a.t += dt;
+          const p = Math.min(1, a.t / a.dur);
+          const bounce = Math.abs(Math.sin(p * Math.PI * 2));
+          hero.bodyRoot.position.y = bounce * 0.85;
+          hero.leftArm.rotation.z = -2.45;
+          hero.rightArm.rotation.z = 2.45;
+          hero.headGroup.rotation.z = Math.sin(p * Math.PI * 4) * 0.12;
+          if (p >= 1) { a.type = 'idle'; resetCharacterPose(hero); }
+        } else if (a.type === 'dribbleRun' || a.type === 'dribblePass' || a.type === 'dribbleReturn' || a.type === 'pkRun') {
+          a.t += dt;
+          const p = Math.min(1, a.t / a.dur);
+          const ease = a.type === 'dribblePass' ? (1 - Math.pow(1 - p, 2)) : p;
+          const nx = a.startX + (a.targetX - a.startX) * ease;
+          const nz = a.startZ + (a.targetZ - a.startZ) * ease;
+          hero.root.position.set(nx, 0, nz);
+          hero.root.rotation.y = a.faceYaw;
+          // 手足をパタパタ高速で振って走る！
+          const stride = Math.sin(clockTime * 22);
+          hero.leftLeg.pivot.rotation.x = stride * 0.9;
+          hero.rightLeg.pivot.rotation.x = -stride * 0.9;
+          hero.leftArm.rotation.x = -stride * 0.8;
+          hero.rightArm.rotation.x = stride * 0.8;
+          hero.bodyRoot.position.y = Math.abs(stride) * 0.18;
+          hero.bodyRoot.rotation.x = 0.14;
+          // ドリブル中はボールも足元で転がりながら追従
+          if (a.type !== 'pkRun') {
+            const forwardX = Math.sin(a.faceYaw);
+            const forwardZ = Math.cos(a.faceYaw);
+            ball.group.position.set(nx + forwardX * 0.72, 0.36, nz + forwardZ * 0.72);
+            ball.mesh.rotation.x -= dt * 16;
+            if (Math.random() < 0.45) spawnTrail(ball.group.position.x, 0.32, ball.group.position.z);
+          }
+          if (p >= 1) {
+            const cb = a.onArrive;
+            a.onArrive = null;
+            if (cb) {
+              cb();
+            } else if (a.type === 'dribblePass') {
+              heroAction = { type: 'happy', t: 0, dur: 0.75, faceYaw: 0 };
+              hero.root.rotation.y = 0;
+            } else {
+              a.type = 'idle';
+              resetCharacterPose(hero);
+              if (mode === 'dribble') {
+                hero.root.rotation.y = Math.PI;
+                ball.group.position.set(0.42, 0.36, 2.85);
+              }
+            }
+          }
+        } else if (a.type === 'liftKick') {
+          a.t += dt;
+          const p = Math.min(1, a.t / a.dur);
+          const arc = Math.sin(p * Math.PI);
+          hero.bodyRoot.position.y = arc * a.jumpH;
+          hero.bodyRoot.rotation.z = a.dir * 0.18 * arc;
+          // 右足・左足を交互にグッと蹴り上げる
+          if (a.dir > 0) {
+            hero.rightLeg.pivot.rotation.x = -1.35 * arc;
+            hero.leftLeg.pivot.rotation.x = 0.25 * arc;
+          } else {
+            hero.leftLeg.pivot.rotation.x = -1.35 * arc;
+            hero.rightLeg.pivot.rotation.x = 0.25 * arc;
+          }
+          hero.leftArm.rotation.z = -0.85 * arc - 0.36;
+          hero.rightArm.rotation.z = 0.85 * arc + 0.36;
+          if (p >= 1) { a.type = 'idle'; resetCharacterPose(hero); }
+        } else if (a.type === 'bump') {
+          a.t += dt;
+          const p = Math.min(1, a.t / a.dur);
+          hero.bodyRoot.rotation.x = -Math.sin(p * Math.PI) * 0.35;
+          hero.bodyRoot.position.y = Math.sin(p * Math.PI) * 0.25;
+          if (p >= 1) { a.type = 'idle'; resetCharacterPose(hero); }
+        }
+        updateCharShadow(hero);
+      }
+
+      /* --- リサイズ対応 --- */
+      function onResize() {
+        if (!ready) return;
+        const w = window.innerWidth;
+        const h = Math.max(1, window.innerHeight);
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        setCameraForMode(mode);
+        if (mode === 'shoot' && typeof syncShootTargets3D === 'function') {
+          syncShootTargets3D();
+        }
+      }
+
+      /* --- 初期化 --- */
+      function init() {
+        if (typeof THREE === 'undefined') {
+          console.info('Three.js not loaded; using 2D fallback.');
+          return false;
+        }
+        const canvas = document.getElementById('canvas-3d');
+        if (!canvas) return false;
+
+        try {
+          renderer = new THREE.WebGLRenderer({
+            canvas,
+            antialias: true,
+            alpha: false,
+            powerPreference: 'high-performance'
+          });
+        } catch (e) {
+          console.warn('WebGL init failed; using 2D fallback.', e);
+          return false;
+        }
+
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        renderer.outputEncoding = THREE.sRGBEncoding;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color('#5ec8f8');
+        scene.fog = new THREE.Fog('#9cd9fb', 28, 68);
+
+        camera = new THREE.PerspectiveCamera(48, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
+        camPosTarget = new THREE.Vector3(0, 2.35, 6.8);
+        camLookTarget = new THREE.Vector3(0, 1.05, 0);
+        camLookCurrent = new THREE.Vector3(0, 1.05, 0);
+
+        // トゥーン調の明るく自然な3点ライティング（肌と白ボールが緑被りせず綺麗に発色）
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xfff0dd, 0.86));
+        const sunLight = new THREE.DirectionalLight(0xfffdf5, 0.88);
+        sunLight.position.set(9, 18, 13);
+        scene.add(sunLight);
+        const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.32);
+        rimLight.position.set(-8, 8, -10);
+        scene.add(rimLight);
+
+        toonGradMap = makeToonGradient();
+        shadowTex = makeSoftShadowTexture();
+
+        buildStadium();
+        buildGoal();
+        buildCones();
+        buildLiftingRings();
+        buildParticles();
+
+        // 主人公・キーパー・味方3人・装備ボールを構築
+        hero = createChibiCharacter(getEquippedUniform(), getEquippedSpike(), '10', 0, false);
+        scene.add(hero.root);
+
+        keeper = createChibiCharacter(ITEMS.uniform[0], ITEMS.spike[1], '1', 0, true);
+        keeper.root.visible = false;
+        scene.add(keeper.root);
+
+        const mateUniform = { id: 'mate', main: '#38bdf8', sub: '#ffffff', shorts: '#0369a1' };
+        teammates = [0, 1, 2].map(i => {
+          const m = createChibiCharacter(mateUniform, ITEMS.spike[0], String(i + 7), i + 1, false);
+          m.root.visible = false;
+          scene.add(m.root);
+          return m;
+        });
+
+        buildBall();
+
+        ready = true;
+        document.body.classList.add('mode-3d');
+        window.addEventListener('resize', onResize);
+        document.addEventListener('fullscreenchange', () => setTimeout(onResize, 120));
+
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(animate);
+        return true;
+      }
+
+      return {
+        get ready() { return ready; },
+        init,
+        setMode,
+        refreshEquipment() {
+          if (!ready) return;
+          updateHeroAppearance();
+          updateBallAppearance();
+        },
+        tapHomeJump,
+        playPass,
+        playDribble,
+        playShoot,
+        syncLiftingBall,
+        triggerLiftingKick,
+        triggerLiftingFail,
+        playPK,
+        resetPK,
+        getShootTargetScreenPositions,
+        spawnBurst,
+        /* 3D空間の味方キャラまたはコーンの直接タップ判定（レイキャスト） */
+        pickChoice(clientX, clientY, targetMode) {
+          if (!ready || !camera) return -1;
+          const raycaster = new THREE.Raycaster();
+          const ndc = new THREE.Vector2(
+            (clientX / window.innerWidth) * 2 - 1,
+            -(clientY / window.innerHeight) * 2 + 1
+          );
+          raycaster.setFromCamera(ndc, camera);
+          const groupList = targetMode === 'pass' ? teammates.map(m => m.root) : targetMode === 'dribble' ? cones : [];
+          for (let i = 0; i < groupList.length; i++) {
+            const hits = raycaster.intersectObject(groupList[i], true);
+            if (hits.length > 0) return i;
+          }
+          return -1;
+        }
+      };
+    })();
+
+    /* 3D味方キャラ・3Dコーン本体の直接タップでも選択できるようにする */
+    function onTap3DField(event, fieldType) {
+      if (typeof Game3D === 'undefined' || !Game3D.ready || currentPractice.locked) return;
+      const idx = Game3D.pickChoice(event.clientX, event.clientY, fieldType);
+      if (idx >= 0) {
+        if (fieldType === 'pass') onSelectPass(idx);
+        else if (fieldType === 'dribble') onSelectDribble(idx);
+      }
+    }
+
+    /* ホーム画面の3Dステージタップで主人公がジャンプ！ */
+    function onTapHome3D() {
+      if (Game3D.ready) {
+        initAudio();
+        playSFX('kick');
+        Game3D.tapHomeJump();
+      }
+    }
+
+    /* =========================================================================
        13. 初期化
        ========================================================================= */
     window.onload = function () {
       loadSave();
+      Game3D.init();
       openScreen('home');
     };
   </script>
