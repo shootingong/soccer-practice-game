@@ -92,6 +92,19 @@
     .ball-trail-active {
       filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.95)) drop-shadow(0 12px 10px rgba(249, 115, 22, 0.55));
     }
+    @keyframes ballSpecialPulse {
+      0%, 100% {
+        filter: drop-shadow(0 0 12px #fde047) drop-shadow(0 0 24px #f97316) drop-shadow(0 0 36px #ef4444);
+        transform: scale(1.22);
+      }
+      50% {
+        filter: drop-shadow(0 0 20px #fef08a) drop-shadow(0 0 36px #fb923c) drop-shadow(0 0 50px #f43f5e);
+        transform: scale(1.36);
+      }
+    }
+    .ball-special-active {
+      animation: ballSpecialPulse 0.32s ease-in-out infinite;
+    }
 
     /* アニメーション */
     @keyframes shake {
@@ -342,7 +355,7 @@
       display: none;
     }
     body.mode-3d #canvas-3d {
-      display: block;
+      display: block !important;
     }
     /* 3Dモード時、2Dキャラ・2Dゴール等の重複要素だけを非表示（オフライン時は自動で2D表示） */
     body.mode-3d .only-2d {
@@ -364,17 +377,33 @@
       border-color: transparent !important;
       box-shadow: none !important;
     }
-    /* 3Dモード時のリフティングエリア：透明フレームにして3D選手＆ボールをクリアに表示 */
-    body.mode-3d #lift-area {
+    /* 3Dモード時のリフティング・ヘディングエリア：透明フレームにして3D選手＆ボールをクリアに表示 */
+    body.mode-3d #lift-area,
+    body.mode-3d #heading-area {
       background: transparent !important;
       border-color: rgba(255, 255, 255, 0.45) !important;
       box-shadow: none !important;
-      backdrop-filter: none !important;
     }
-    /* 3Dモード時のシュート的オーバーレイ用 */
+    /* 3Dモード時のシュート的オーバーレイ用（タップ時の位置ずれ防止） */
     .shoot-target-3d {
       position: absolute;
       transform: translate(-50%, -50%);
+    }
+    .shoot-target-btn.game-btn:active:not(:disabled) {
+      transform: none;
+    }
+    .shoot-target-3d.game-btn:active:not(:disabled) {
+      transform: translate(-50%, -50%) !important;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    /* ひっさつゲージまんたん時のキラキラ点滅 */
+    @keyframes specialPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.9); transform: scale(1); }
+      50% { box-shadow: 0 0 18px 4px rgba(249, 115, 22, 0.95); transform: scale(1.02); }
+    }
+    .special-ready-bar {
+      animation: specialPulse 0.9s ease-in-out infinite;
     }
   </style>
 </head>
@@ -585,11 +614,14 @@
       </div>
     </div>
 
-    <!-- 右上：音量ON/OFFボタン & 小さめの全画面ボタン -->
+    <!-- 右上：音量ON/OFF・おうちの人せってい（ホームのみ）・小さめの全画面ボタン -->
     <div class="flex items-center gap-1.5 shrink-0">
       <button id="btn-sound-toggle" onclick="toggleSound()" class="game-btn bg-amber-400 text-amber-950 font-black px-2.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1">
         <span id="sound-icon">🔊</span>
         <span class="hidden sm:inline" id="sound-label">おと ON</span>
+      </button>
+      <button id="btn-parent-settings" onclick="openParentPasswordModal()" class="game-btn bg-emerald-700 hover:bg-emerald-600 text-emerald-100 border border-emerald-400/60 font-bold px-2 py-1.5 rounded-lg text-xs flex items-center justify-center" title="おうちのひと せってい">
+        ⚙️
       </button>
       <button id="btn-fullscreen-toggle" onclick="toggleFullscreen()" class="game-btn bg-emerald-700 hover:bg-emerald-600 text-emerald-100 border border-emerald-400/60 font-bold px-2 py-1.5 rounded-lg text-xs flex items-center justify-center" title="ぜんがめん ひょうじ">
         <span id="fs-icon">⛶</span>
@@ -643,18 +675,24 @@
       </div>
 
       <!-- 下部：メインボタン＆サブボタン -->
-      <div class="w-full max-w-xl flex flex-col gap-3.5 shrink-0 pb-2">
-        <button onclick="startCourse()" class="game-btn w-full bg-gradient-to-b from-amber-400 to-orange-500 text-white font-black py-5 px-6 rounded-3xl border-4 border-white text-2xl sm:text-3xl shadow-xl flex flex-col items-center justify-center">
+      <div class="w-full max-w-xl flex flex-col gap-3 shrink-0 pb-2">
+        <button onclick="startCourse()" class="game-btn w-full bg-gradient-to-b from-amber-400 to-orange-500 text-white font-black py-4 sm:py-5 px-6 rounded-3xl border-4 border-white text-2xl sm:text-3xl shadow-xl flex flex-col items-center justify-center">
           <span>⚽ れんしゅう スタート！</span>
-          <span class="text-sm sm:text-base font-bold text-amber-100 mt-1">（ぜんはん・こうはん 2しゅうコース）</span>
+          <span id="home-course-subtitle" class="text-xs sm:text-base font-bold text-amber-100 mt-0.5">（ぜんはん・こうはん 2しゅうコース）</span>
         </button>
 
-        <div class="grid grid-cols-2 gap-3.5">
-          <button onclick="openScreen('customize')" class="game-btn bg-gradient-to-b from-sky-400 to-blue-500 text-white font-black py-4 px-3 rounded-2xl border-3 border-white text-lg sm:text-xl flex items-center justify-center gap-2">
-            👕 きせかえ
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <button onclick="openScreen('freeplay')" class="game-btn bg-gradient-to-b from-emerald-400 to-green-600 text-white font-black py-3.5 sm:py-4 px-2 rounded-2xl border-3 border-white text-sm sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-1">
+            <span class="text-xl sm:text-2xl leading-none">🎯</span>
+            <span>すきな れんしゅう</span>
           </button>
-          <button onclick="openScreen('dictionary')" class="game-btn bg-gradient-to-b from-pink-400 to-rose-500 text-white font-black py-4 px-3 rounded-2xl border-3 border-white text-lg sm:text-xl flex items-center justify-center gap-2">
-            📖 ようご ずかん
+          <button onclick="openScreen('customize')" class="game-btn bg-gradient-to-b from-sky-400 to-blue-500 text-white font-black py-3.5 sm:py-4 px-2 rounded-2xl border-3 border-white text-sm sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-1">
+            <span class="text-xl sm:text-2xl leading-none">👕</span>
+            <span>きせかえ</span>
+          </button>
+          <button onclick="openScreen('dictionary')" class="game-btn bg-gradient-to-b from-pink-400 to-rose-500 text-white font-black py-3.5 sm:py-4 px-2 rounded-2xl border-3 border-white text-sm sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-1">
+            <span class="text-xl sm:text-2xl leading-none">📖</span>
+            <span>ようご ずかん</span>
           </button>
         </div>
       </div>
@@ -687,6 +725,18 @@
         </div>
       </div>
 
+      <!-- ひっさつ シュート ゲージ（3れんぞく一発正解でまんたん！） -->
+      <div id="special-gauge-wrap" class="w-full max-w-3xl mx-auto mt-1.5 bg-slate-900/80 text-white rounded-2xl px-3 py-1 border-2 border-amber-300/80 shadow flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="special-gauge-icon" class="text-base sm:text-lg">🔥</span>
+          <span id="special-gauge-label" class="text-[11px] sm:text-xs font-black tracking-wide text-amber-200">ひっさつ ゲージ</span>
+        </div>
+        <div class="flex-1 h-2.5 bg-slate-700 rounded-full overflow-hidden border border-white/25">
+          <div id="special-gauge-fill" class="h-full bg-gradient-to-r from-yellow-300 via-orange-400 to-rose-500 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <div id="special-gauge-orbs" class="text-xs sm:text-sm font-black tracking-wider shrink-0">⚪⚪⚪</div>
+      </div>
+
       <!-- ヒント表示バナー -->
       <div id="hint-box" class="hidden w-full max-w-4xl mx-auto mt-2 bg-amber-100 border-3 border-amber-400 rounded-2xl p-2 sm:p-3 text-center shadow-md shrink-0 animate-pop">
         <div id="hint-content" class="font-black text-amber-900 text-base sm:text-xl flex flex-wrap items-center justify-center gap-2"></div>
@@ -711,7 +761,7 @@
         <div class="text-5xl sm:text-6xl">🍊🥤⚽</div>
         <h2 class="text-2xl sm:text-4xl font-black text-emerald-700">ハーフタイム！</h2>
         <p class="text-base sm:text-xl font-bold text-slate-700">
-          ぜんはん 4つの れんしゅうを クリアしたよ！<br>
+          <span id="halftime-msg">ぜんはんの れんしゅうを クリアしたよ！</span><br>
           すごいね！ いまの スターは <span id="halftime-stars" class="text-amber-500 font-black text-2xl">★0</span> こ！
         </p>
         <div class="w-full flex flex-col gap-3 mt-2">
@@ -785,7 +835,7 @@
     <section id="screen-result" class="hidden w-full h-full flex flex-col items-center justify-center p-4 overflow-hidden">
       <div class="bg-white/95 max-w-xl w-full rounded-3xl p-5 sm:p-7 shadow-2xl border-4 border-amber-400 text-center flex flex-col items-center gap-3 animate-pop">
         <div class="text-4xl sm:text-5xl">🏆🎉⚽</div>
-        <h2 class="text-2xl sm:text-3xl font-black text-emerald-700">きょうの れんしゅう クリア！</h2>
+        <h2 id="res-title" class="text-2xl sm:text-3xl font-black text-emerald-700">きょうの れんしゅう クリア！</h2>
 
         <div class="w-full grid grid-cols-2 gap-3 my-1">
           <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-2.5">
@@ -793,24 +843,86 @@
             <div id="res-stars" class="text-2xl sm:text-3xl font-black text-amber-500">+0 ★</div>
           </div>
           <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-2.5">
-            <div class="text-xs sm:text-sm font-bold text-slate-500">PK ゴール</div>
+            <div id="res-sub-label" class="text-xs sm:text-sm font-bold text-slate-500">PK ゴール</div>
             <div id="res-pk" class="text-2xl sm:text-3xl font-black text-sky-600">0 てん</div>
           </div>
         </div>
 
         <!-- 新アイテム解放ボックス -->
         <div class="w-full bg-gradient-to-b from-yellow-50 to-amber-100 border-3 border-amber-400 rounded-2xl p-3 flex flex-col items-center gap-1">
-          <div class="text-xs sm:text-sm font-black text-amber-700">🎁 ごほうび ゲット！</div>
+          <div id="res-unlock-header" class="text-xs sm:text-sm font-black text-amber-700">🎁 ごほうび ゲット！</div>
           <div id="res-unlock-preview" class="w-20 h-20 flex items-center justify-center"></div>
           <div id="res-unlock-name" class="text-lg sm:text-xl font-black text-slate-800">あたらしい アイテム</div>
         </div>
 
-        <div class="w-full grid grid-cols-2 gap-3 mt-1">
+        <div id="res-actions-course" class="w-full grid grid-cols-2 gap-3 mt-1">
           <button onclick="openScreen('customize')" class="game-btn bg-sky-500 text-white font-black py-3.5 rounded-2xl border-3 border-white text-base sm:text-lg">
             👕 きせかえへ
           </button>
           <button onclick="openScreen('home')" class="game-btn bg-emerald-500 text-white font-black py-3.5 rounded-2xl border-3 border-white text-base sm:text-lg">
             🏠 ホームへ
+          </button>
+        </div>
+        <div id="res-actions-free" class="hidden w-full grid grid-cols-3 gap-2 mt-1">
+          <button onclick="replayFreePlay()" class="game-btn bg-amber-500 text-white font-black py-3 rounded-2xl border-3 border-white text-sm sm:text-base">
+            🔁 もういちど
+          </button>
+          <button onclick="openScreen('freeplay')" class="game-btn bg-sky-500 text-white font-black py-3 rounded-2xl border-3 border-white text-sm sm:text-base">
+            🎯 えらぶ
+          </button>
+          <button onclick="openScreen('home')" class="game-btn bg-emerald-500 text-white font-black py-3 rounded-2xl border-3 border-white text-sm sm:text-base">
+            🏠 ホーム
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. すきな れんしゅう モード選択画面（単種目プレイ） -->
+    <section id="screen-freeplay" class="hidden w-full h-full flex flex-col p-3 sm:p-4 overflow-hidden">
+      <div class="w-full max-w-3xl mx-auto flex-1 bg-white/95 rounded-3xl p-3.5 sm:p-5 border-4 border-emerald-400 shadow-xl flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-2.5 shrink-0">
+          <div>
+            <h2 class="text-lg sm:text-2xl font-black text-emerald-700">🎯 すきな れんしゅうを えらぼう！</h2>
+            <p class="text-[11px] sm:text-xs font-bold text-slate-500">スターが もらえるよ！（アイテムは 2しゅうコースで ゲット！）</p>
+          </div>
+        </div>
+        <div class="flex-1 grid grid-cols-2 gap-2.5 sm:gap-3 overflow-y-auto custom-scroll p-0.5">
+          <button onclick="startFreePlay('pass')" class="game-btn bg-gradient-to-b from-emerald-400 to-emerald-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center">
+            <span class="text-2xl sm:text-3xl">⚽</span>
+            <span class="font-black text-base sm:text-xl leading-tight">パス</span>
+            <span class="text-[11px] font-bold text-emerald-100">カタカナ・ようご</span>
+          </button>
+          <button onclick="startFreePlay('dribble')" class="game-btn bg-gradient-to-b from-orange-400 to-orange-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center">
+            <span class="text-2xl sm:text-3xl">🏃</span>
+            <span class="font-black text-base sm:text-xl leading-tight">ドリブル</span>
+            <span id="free-dribble-sub" class="text-[11px] font-bold text-orange-100">3けたの すうじ</span>
+          </button>
+          <button onclick="startFreePlay('shoot')" class="game-btn bg-gradient-to-b from-rose-400 to-rose-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center">
+            <span class="text-2xl sm:text-3xl">🥅</span>
+            <span class="font-black text-base sm:text-xl leading-tight">シュート</span>
+            <span id="free-shoot-sub" class="text-[11px] font-bold text-rose-100">たしざん・ひきざん</span>
+          </button>
+          <button onclick="startFreePlay('lifting')" class="game-btn bg-gradient-to-b from-amber-400 to-amber-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center">
+            <span class="text-2xl sm:text-3xl">🦶</span>
+            <span class="font-black text-base sm:text-xl leading-tight">リフティング</span>
+            <span class="text-[11px] font-bold text-amber-100">タイミング 10かい</span>
+          </button>
+          <button onclick="startFreePlay('heading')" class="game-btn bg-gradient-to-b from-sky-400 to-blue-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center relative">
+            <span class="absolute top-1 right-1.5 bg-yellow-300 text-slate-900 text-[10px] font-black px-1.5 py-0.5 rounded-full">NEW</span>
+            <span class="text-2xl sm:text-3xl">🗣️⚽</span>
+            <span class="font-black text-base sm:text-xl leading-tight">ヘディング</span>
+            <span class="text-[11px] font-bold text-sky-100">あわせて 5ほん</span>
+          </button>
+          <button onclick="startFreePlay('throwin')" class="game-btn bg-gradient-to-b from-teal-400 to-cyan-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center relative">
+            <span class="absolute top-1 right-1.5 bg-yellow-300 text-slate-900 text-[10px] font-black px-1.5 py-0.5 rounded-full">NEW</span>
+            <span class="text-2xl sm:text-3xl">🙌⚽</span>
+            <span class="font-black text-base sm:text-xl leading-tight">スローイン</span>
+            <span class="text-[11px] font-bold text-cyan-100">なかま・かず クイズ</span>
+          </button>
+          <button onclick="startFreePlay('pk')" class="col-span-2 game-btn bg-gradient-to-b from-indigo-400 to-indigo-600 text-white rounded-2xl p-3 border-3 border-white flex flex-col items-center justify-center gap-1 text-center">
+            <span class="text-2xl sm:text-3xl">🧤⚽</span>
+            <span class="font-black text-base sm:text-xl leading-tight">PK たいけつ！</span>
+            <span class="text-[11px] font-bold text-indigo-100">3ぼん しょうぶ</span>
           </button>
         </div>
       </div>
@@ -909,6 +1021,88 @@
     </div>
   </div>
 
+  <!-- おうちの人 せってい：パスワード入力モーダル（パスワード：0314） -->
+  <div id="modal-parent-pass" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-5 max-w-xs w-full text-center shadow-2xl border-4 border-emerald-500 animate-pop">
+      <div class="text-3xl mb-1">🔒⚙️</div>
+      <h3 class="text-lg font-black text-slate-800">おうちのひと せってい</h3>
+      <p class="text-xs font-bold text-slate-500 mb-3">4けたの パスワードを いれてね</p>
+      <div id="parent-pass-dots" class="bg-slate-100 border-2 border-slate-300 rounded-2xl py-2.5 text-2xl font-black tracking-[0.5em] text-emerald-700 mb-2">
+        ○○○○
+      </div>
+      <div id="parent-pass-err" class="h-5 text-xs font-black text-rose-500 mb-2"></div>
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <button onclick="inputParentDigit('1')" class="game-btn bg-slate-100 text-slate-800 font-black py-2.5 rounded-xl text-xl">1</button>
+        <button onclick="inputParentDigit('2')" class="game-btn bg-slate-100 text-slate-800 font-black py-2.5 rounded-xl text-xl">2</button>
+        <button onclick="inputParentDigit('3')" class="game-btn bg-slate-100 text-slate-800 font-black py-2.5 rounded-xl text-xl">3</button>
+        <button onclick="inputParentDigit('4')" class="game-btn bg-slate-100 text-slate-800 font-black py-2.5 rounded-xl text-xl">4</button>
+        <button onclick="inputParentDigit('5')" class="game-btn bg-slate-100 text-slate-800 font-black py-2.5 rounded-xl text-xl">5</button>
+        <button onclick="inputParentDigit('6')" class="game-btn bg-slate-100 text-slate-800 font-black py-2.5 rounded-xl text-xl">6</button>
+        <button onclick="inputParentDigit('7')" class="game-btn bg-slate-100 text-slate-800 font-black py-2.5 rounded-xl text-xl">7</button>
+        <button onclick="inputParentDigit('8')" class="game-btn bg-slate-100 text-slate-800 font-black py-2.5 rounded-xl text-xl">8</button>
+        <button onclick="inputParentDigit('9')" class="game-btn bg-slate-100 text-slate-800 font-black py-2.5 rounded-xl text-xl">9</button>
+        <button onclick="clearParentDigit()" class="game-btn bg-amber-100 text-amber-800 font-black py-2.5 rounded-xl text-sm">けす</button>
+        <button onclick="inputParentDigit('0')" class="game-btn bg-slate-100 text-slate-800 font-black py-2.5 rounded-xl text-xl">0</button>
+        <button onclick="closeParentModals()" class="game-btn bg-slate-200 text-slate-700 font-black py-2.5 rounded-xl text-sm">とじる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- おうちの人 せってい：設定変更モーダル -->
+  <div id="modal-parent-settings" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl p-5 max-w-md w-full shadow-2xl border-4 border-sky-500 animate-pop max-h-[90dvh] flex flex-col">
+      <div class="flex items-center justify-between mb-3 shrink-0">
+        <h3 class="text-lg sm:text-xl font-black text-sky-700">⚙️ おうちの人 せってい</h3>
+        <button onclick="closeParentModals()" class="game-btn bg-slate-200 text-slate-700 font-black px-3 py-1 rounded-xl text-sm">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll space-y-3.5 pr-1 text-left">
+        <!-- 1. ライフ数 -->
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div class="text-xs font-black text-slate-600 mb-2">❤️ ライフの かず</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="set-lives-3" onclick="updateParentSetting('maxLives', 3)" class="game-btn py-2 rounded-xl font-black text-xs sm:text-sm">3（むずかしい）</button>
+            <button id="set-lives-5" onclick="updateParentSetting('maxLives', 5)" class="game-btn py-2 rounded-xl font-black text-xs sm:text-sm">5（ふつう）</button>
+            <button id="set-lives-7" onclick="updateParentSetting('maxLives', 7)" class="game-btn py-2 rounded-xl font-black text-xs sm:text-sm">7（やさしい）</button>
+          </div>
+        </div>
+
+        <!-- 2. 計算レベル -->
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div class="text-xs font-black text-slate-600 mb-2">🧮 けいさん レベル（シュート）</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="set-calc-normal" onclick="updateParentSetting('calcLevel', 'normal')" class="game-btn py-2 px-2 rounded-xl font-black text-xs sm:text-sm">ふつう（たし15 / ひき10）</button>
+            <button id="set-calc-hard" onclick="updateParentSetting('calcLevel', 'hard')" class="game-btn py-2 px-2 rounded-xl font-black text-xs sm:text-sm">ステップアップ（たし20 / ひき15）</button>
+          </div>
+        </div>
+
+        <!-- 3. 数字の桁 -->
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div class="text-xs font-black text-slate-600 mb-2">🔢 すうじの けた（ドリブル・スローイン）</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="set-digit-3" onclick="updateParentSetting('digitCount', 3)" class="game-btn py-2 rounded-xl font-black text-xs sm:text-sm">3けた（例：248）</button>
+            <button id="set-digit-4" onclick="updateParentSetting('digitCount', 4)" class="game-btn py-2 rounded-xl font-black text-xs sm:text-sm">4けた（例：2485）</button>
+          </div>
+        </div>
+
+        <!-- 4. 2周コースの追加種目 -->
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div class="text-xs font-black text-slate-600 mb-2">⚽ 2しゅうコースの しゅもく</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="set-extra-none" onclick="updateParentSetting('extraPractice', 'none')" class="game-btn py-2 rounded-xl font-black text-xs sm:text-sm">きほん 4しゅもく</button>
+            <button id="set-extra-heading" onclick="updateParentSetting('extraPractice', 'heading')" class="game-btn py-2 rounded-xl font-black text-xs sm:text-sm">＋ヘディング（5）</button>
+            <button id="set-extra-throwin" onclick="updateParentSetting('extraPractice', 'throwin')" class="game-btn py-2 rounded-xl font-black text-xs sm:text-sm">＋スローイン（5）</button>
+            <button id="set-extra-both" onclick="updateParentSetting('extraPractice', 'both')" class="game-btn py-2 rounded-xl font-black text-xs sm:text-sm">ぜんぶ（6しゅもく）</button>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="closeParentModals()" class="game-btn w-full mt-3 bg-gradient-to-b from-sky-400 to-blue-600 text-white font-black py-3 rounded-2xl text-base shrink-0">
+        ✅ ほぞんして とじる
+      </button>
+    </div>
+  </div>
+
   <!-- 画面全体エフェクト用レイヤー（紙吹雪・フラッシュ・判定ポップ） -->
   <div id="fx-layer" class="pointer-events-none fixed inset-0 z-50 overflow-hidden"></div>
 
@@ -968,11 +1162,19 @@
     };
 
     const STORAGE_KEY = 'soccer_practice_save_v1';
+    const PARENT_PASSWORD = '0314';
+    const DEFAULT_SETTINGS = {
+      maxLives: 5,
+      calcLevel: 'normal',     // 'normal': たし15/ひき10, 'hard': たし20/ひき15
+      digitCount: 3,           // 3 または 4
+      extraPractice: 'none'    // 'none' | 'heading' | 'throwin' | 'both'
+    };
     let saveData = {
       stars: 0,
       clears: 0,
       unlocked: ['u_blue', 'b_normal', 's_white'],
-      equipped: { uniform: 'u_blue', ball: 'b_normal', spike: 's_white' }
+      equipped: { uniform: 'u_blue', ball: 'b_normal', spike: 's_white' },
+      settings: { ...DEFAULT_SETTINGS }
     };
 
     function loadSave() {
@@ -980,9 +1182,99 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          saveData = { ...saveData, ...parsed };
+          saveData = {
+            ...saveData,
+            ...parsed,
+            equipped: { ...saveData.equipped, ...(parsed.equipped || {}) },
+            settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) }
+          };
         }
       } catch (e) { console.warn('Save load failed', e); }
+    }
+
+    function getMaxLives() {
+      return (saveData.settings && saveData.settings.maxLives) || 5;
+    }
+
+    function getPracticeOrder() {
+      const order = ['pass', 'dribble', 'shoot', 'lifting'];
+      const ex = (saveData.settings && saveData.settings.extraPractice) || 'none';
+      if (ex === 'heading' || ex === 'both') order.push('heading');
+      if (ex === 'throwin' || ex === 'both') order.push('throwin');
+      return order;
+    }
+
+    /* --- おうちの人 せってい（パスワード 0314） --- */
+    let parentPassInput = '';
+
+    function openParentPasswordModal() {
+      parentPassInput = '';
+      updateParentPassDots();
+      document.getElementById('parent-pass-err').textContent = '';
+      document.getElementById('modal-parent-pass').classList.remove('hidden');
+    }
+
+    function updateParentPassDots() {
+      const filled = '●'.repeat(parentPassInput.length);
+      const empty = '○'.repeat(4 - parentPassInput.length);
+      document.getElementById('parent-pass-dots').textContent = filled + empty;
+    }
+
+    function inputParentDigit(d) {
+      if (parentPassInput.length >= 4) return;
+      playSFX('kick');
+      parentPassInput += d;
+      updateParentPassDots();
+      if (parentPassInput.length === 4) {
+        if (parentPassInput === PARENT_PASSWORD) {
+          playSFX('correct');
+          document.getElementById('modal-parent-pass').classList.add('hidden');
+          renderParentSettingsModal();
+          document.getElementById('modal-parent-settings').classList.remove('hidden');
+        } else {
+          playSFX('wrong');
+          document.getElementById('parent-pass-err').textContent = 'パスワードが ちがうよ';
+          setTimeout(() => {
+            parentPassInput = '';
+            updateParentPassDots();
+          }, 450);
+        }
+      }
+    }
+
+    function clearParentDigit() {
+      parentPassInput = parentPassInput.slice(0, -1);
+      document.getElementById('parent-pass-err').textContent = '';
+      updateParentPassDots();
+    }
+
+    function closeParentModals() {
+      document.getElementById('modal-parent-pass').classList.add('hidden');
+      document.getElementById('modal-parent-settings').classList.add('hidden');
+      updateHomeUI();
+    }
+
+    function updateParentSetting(key, value) {
+      saveData.settings[key] = value;
+      persistSave();
+      playSFX('correct');
+      renderParentSettingsModal();
+      updateHomeUI();
+    }
+
+    function renderParentSettingsModal() {
+      const s = saveData.settings || DEFAULT_SETTINGS;
+      const setBtnStyle = (id, active) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = `game-btn py-2 px-2 rounded-xl font-black text-xs sm:text-sm ${
+          active ? 'bg-sky-500 text-white ring-2 ring-sky-300' : 'bg-white text-slate-600 border border-slate-300'
+        }`;
+      };
+      [3, 5, 7].forEach(n => setBtnStyle('set-lives-' + n, s.maxLives === n));
+      ['normal', 'hard'].forEach(lv => setBtnStyle('set-calc-' + lv, s.calcLevel === lv));
+      [3, 4].forEach(d => setBtnStyle('set-digit-' + d, s.digitCount === d));
+      ['none', 'heading', 'throwin', 'both'].forEach(ex => setBtnStyle('set-extra-' + ex, s.extraPractice === ex));
     }
 
     function persistSave() {
@@ -1146,6 +1438,52 @@
           gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.12 + 0.4);
           osc.connect(gain); gain.connect(audioCtx.destination);
           osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.42);
+        });
+      } else if (type === 'throw') {
+        // スローイン専用：両手で放り投げる軽快な風切り音「シュッ！」＋リリース音
+        const dur = 0.22;
+        const bufSize = Math.floor(audioCtx.sampleRate * dur);
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.setValueAtTime(2.6, now);
+        filter.frequency.setValueAtTime(420, now);
+        filter.frequency.exponentialRampToValueAtTime(1850, now + 0.09);
+        filter.frequency.exponentialRampToValueAtTime(580, now + dur);
+
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.01, now);
+        nGain.gain.linearRampToValueAtTime(0.42, now + 0.06);
+        nGain.gain.exponentialRampToValueAtTime(0.01, now + dur);
+        noise.connect(filter); filter.connect(nGain); nGain.connect(audioCtx.destination);
+        noise.start(now); noise.stop(now + dur + 0.01);
+
+        // 軽いリリース感の「ポンッ」
+        const osc = audioCtx.createOscillator();
+        const oGain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now + 0.02);
+        osc.frequency.exponentialRampToValueAtTime(590, now + 0.11);
+        oGain.gain.setValueAtTime(0.14, now + 0.02);
+        oGain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.connect(oGain); oGain.connect(audioCtx.destination);
+        osc.start(now + 0.02); osc.stop(now + 0.13);
+      } else if (type === 'special') {
+        // ひっさつシュート発動音：上昇パワーチャージ＋豪華和音
+        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = i < 3 ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.055);
+          gain.gain.setValueAtTime(0.18, now + i * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.055 + 0.42);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.055); osc.stop(now + i * 0.055 + 0.44);
         });
       }
     }
@@ -1870,8 +2208,9 @@
 
     function openScreen(name) {
       stopLiftingLoop();
+      stopHeadingLoop();
       currentScreen = name;
-      ['home', 'practice', 'halftime', 'pk', 'result', 'customize', 'dictionary'].forEach(id => {
+      ['home', 'practice', 'halftime', 'pk', 'result', 'customize', 'dictionary', 'freeplay'].forEach(id => {
         const el = document.getElementById('screen-' + id);
         if (el) el.classList.add('hidden');
       });
@@ -1881,6 +2220,8 @@
       const isHome = name === 'home';
       const backBtn = document.getElementById('btn-back-home');
       if (backBtn) backBtn.classList.toggle('hidden', isHome);
+      const parentBtn = document.getElementById('btn-parent-settings');
+      if (parentBtn) parentBtn.classList.toggle('hidden', !isHome);
 
       const progContainer = document.getElementById('progress-container');
       const inCourse = (name === 'practice' || name === 'halftime' || name === 'pk');
@@ -1895,6 +2236,9 @@
       } else if (name === 'dictionary') {
         renderDictionary();
         if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('backdrop');
+      } else if (name === 'freeplay') {
+        updateFreePlayLabels();
+        if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('backdrop');
       } else if (name === 'halftime' || name === 'result') {
         if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('celebrate');
       } else if (name === 'pk') {
@@ -1903,7 +2247,7 @@
     }
 
     function confirmReturnHome() {
-      if (currentScreen === 'customize' || currentScreen === 'dictionary' || currentScreen === 'result') {
+      if (currentScreen === 'customize' || currentScreen === 'dictionary' || currentScreen === 'result' || currentScreen === 'freeplay') {
         openScreen('home');
       } else {
         document.getElementById('modal-confirm-home').classList.remove('hidden');
@@ -1917,6 +2261,7 @@
     function forceReturnHome() {
       closeConfirmHome();
       stopLiftingLoop();
+      stopHeadingLoop();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       openScreen('home');
     }
@@ -1926,6 +2271,17 @@
       document.getElementById('home-clears').textContent = saveData.clears + 'かい';
       document.getElementById('home-player-svg').innerHTML = renderPlayerSVG();
       document.getElementById('home-ball-svg').innerHTML = renderBallSVG();
+      const count = getPracticeOrder().length;
+      const sub = document.getElementById('home-course-subtitle');
+      if (sub) sub.textContent = `（ぜんはん・こうはん ${count}しゅもく × 2しゅう）`;
+    }
+
+    function updateFreePlayLabels() {
+      const s = saveData.settings || DEFAULT_SETTINGS;
+      const ds = document.getElementById('free-dribble-sub');
+      if (ds) ds.textContent = `${s.digitCount}けたの すうじ`;
+      const ss = document.getElementById('free-shoot-sub');
+      if (ss) ss.textContent = s.calcLevel === 'hard' ? 'たし20 / ひき15' : 'たし15 / ひき10';
     }
 
     /* --- きせかえ画面 --- */
@@ -2051,15 +2407,18 @@
     }
 
     /* =========================================================================
-       5. コース進行管理（ぜんはん 4種目 → ハーフタイム → こうはん 4種目 → PK）
+       5. コース進行管理（2周コース・すきなれんしゅう・ひっさつゲージ）
        ========================================================================= */
-    const PRACTICE_ORDER = ['pass', 'dribble', 'shoot', 'lifting'];
-    const MAX_LIVES = 5;
+    const SPECIAL_COMBO_MAX = 3;
     let courseState = {
+      isFreePlay: false,
+      freePlayMode: null,
+      order: ['pass', 'dribble', 'shoot', 'lifting'],
       half: 1,         // 1: ぜんはん, 2: こうはん
-      stepIndex: 0,    // 0..3
+      stepIndex: 0,
       sessionStars: 0,
-      lives: MAX_LIVES,
+      lives: 5,
+      specialCombo: 0,
       pkGoals: 0,
       pkShotsLeft: 3
     };
@@ -2076,11 +2435,105 @@
       data: null
     };
 
+    /* ひっさつゲージUI更新 */
+    function updateSpecialGaugeUI() {
+      const wrap = document.getElementById('special-gauge-wrap');
+      const fill = document.getElementById('special-gauge-fill');
+      const orbs = document.getElementById('special-gauge-orbs');
+      const label = document.getElementById('special-gauge-label');
+      if (!wrap || !fill || !orbs || !label) return;
+
+      const c = Math.max(0, Math.min(SPECIAL_COMBO_MAX, courseState.specialCombo));
+      const isMax = c >= SPECIAL_COMBO_MAX;
+      fill.style.width = `${(c / SPECIAL_COMBO_MAX) * 100}%`;
+      orbs.textContent = isMax ? '🔥🔥🔥 OK!' : ('🔥'.repeat(c) + '⚪'.repeat(SPECIAL_COMBO_MAX - c));
+      label.textContent = isMax ? 'ひっさつ じゅんび OK！' : 'ひっさつ ゲージ';
+      if (isMax) {
+        wrap.classList.add('special-ready-bar', 'bg-gradient-to-r', 'from-orange-600', 'via-amber-500', 'to-rose-600');
+        wrap.classList.remove('bg-slate-900/80');
+      } else {
+        wrap.classList.remove('special-ready-bar', 'bg-gradient-to-r', 'from-orange-600', 'via-amber-500', 'to-rose-600');
+        wrap.classList.add('bg-slate-900/80');
+      }
+    }
+
+    /* 今回の正解アクションで必殺技が発動するか事前判定（発射瞬間のボールエフェクト用） */
+    function willFireSpecial(isCorrect) {
+      return !!isCorrect && currentPractice.wrongCount === 0 && courseState.specialCombo >= SPECIAL_COMBO_MAX;
+    }
+
+    /* 一発正解時のひっさつゲージ加算＆発動判定 */
+    function handleSpecialGaugeOnCorrect(isFirstTry, alreadyTriggered = false, effectKind = 'shoot') {
+      if (!isFirstTry) return { fired: false, justMaxed: false };
+      if (courseState.specialCombo >= SPECIAL_COMBO_MAX) {
+        // ひっさつ技 発動！！
+        courseState.specialCombo = 0;
+        courseState.sessionStars += 1; // 必殺ボーナススター+1
+        updateProgressHeader();
+        updateSpecialGaugeUI();
+        if (!alreadyTriggered) {
+          playSFX('special');
+          if (typeof Game3D !== 'undefined' && Game3D.ready) {
+            Game3D.triggerSpecialAura(effectKind);
+          }
+        }
+        return { fired: true, justMaxed: false };
+      } else {
+        courseState.specialCombo = Math.min(SPECIAL_COMBO_MAX, courseState.specialCombo + 1);
+        updateSpecialGaugeUI();
+        return { fired: false, justMaxed: courseState.specialCombo >= SPECIAL_COMBO_MAX };
+      }
+    }
+
     function startCourse() {
       initAudio();
       playSFX('whistle');
-      courseState = { half: 1, stepIndex: 0, sessionStars: 0, lives: MAX_LIVES, pkGoals: 0, pkShotsLeft: 3 };
+      const maxL = getMaxLives();
+      courseState = {
+        isFreePlay: false,
+        freePlayMode: null,
+        order: getPracticeOrder(),
+        half: 1,
+        stepIndex: 0,
+        sessionStars: 0,
+        lives: maxL,
+        specialCombo: 0,
+        pkGoals: 0,
+        pkShotsLeft: 3
+      };
       startPracticeStep();
+    }
+
+    /* すきな れんしゅう モード開始 */
+    function startFreePlay(modeType) {
+      initAudio();
+      playSFX('whistle');
+      const maxL = getMaxLives();
+      courseState = {
+        isFreePlay: true,
+        freePlayMode: modeType,
+        order: [modeType],
+        half: 1,
+        stepIndex: 0,
+        sessionStars: 0,
+        lives: maxL,
+        specialCombo: 0,
+        pkGoals: 0,
+        pkShotsLeft: 3
+      };
+      if (modeType === 'pk') {
+        startPK();
+      } else {
+        startPracticeStep();
+      }
+    }
+
+    function replayFreePlay() {
+      if (courseState.freePlayMode) {
+        startFreePlay(courseState.freePlayMode);
+      } else {
+        openScreen('freeplay');
+      }
     }
 
     function startSecondHalf() {
@@ -2098,16 +2551,31 @@
     }
 
     function updateProgressHeader() {
-      const totalSteps = 8; // 4 x 2周
-      const completed = (courseState.half - 1) * 4 + courseState.stepIndex + 1;
-      document.getElementById('progress-half-label').textContent = courseState.half === 1 ? 'ぜんはん' : 'こうはん';
-      document.getElementById('progress-step-label').textContent = `${courseState.stepIndex + 1} / 4`;
+      const maxL = getMaxLives();
+      const orderLen = courseState.order.length || 4;
+      const halfLabel = document.getElementById('progress-half-label');
+      const stepLabel = document.getElementById('progress-step-label');
+      const fillBar = document.getElementById('progress-bar-fill');
+
+      if (courseState.isFreePlay) {
+        halfLabel.textContent = 'フリー';
+        stepLabel.textContent = '1 / 1';
+        fillBar.style.width = '100%';
+      } else {
+        const totalSteps = orderLen * 2;
+        const completed = (courseState.half - 1) * orderLen + courseState.stepIndex + 1;
+        halfLabel.textContent = courseState.half === 1 ? 'ぜんはん' : 'こうはん';
+        stepLabel.textContent = `${courseState.stepIndex + 1} / ${orderLen}`;
+        fillBar.style.width = `${Math.min(100, (completed / totalSteps) * 100)}%`;
+      }
+
       const livesEl = document.getElementById('progress-lives-label');
       if (livesEl) {
-        livesEl.textContent = '❤️'.repeat(Math.max(0, courseState.lives)) + '🖤'.repeat(Math.max(0, MAX_LIVES - courseState.lives));
+        const cur = Math.max(0, courseState.lives);
+        const lost = Math.max(0, maxL - cur);
+        livesEl.textContent = maxL > 5 ? `❤️×${cur}` : ('❤️'.repeat(cur) + '🖤'.repeat(lost));
       }
       document.getElementById('progress-stars-label').textContent = `★ ${courseState.sessionStars}`;
-      document.getElementById('progress-bar-fill').style.width = `${Math.min(100, (completed / totalSteps) * 100)}%`;
     }
 
     let gameOverTimer = null;
@@ -2123,6 +2591,7 @@
 
     function triggerGameOver() {
       stopLiftingLoop();
+      stopHeadingLoop();
       currentPractice.locked = true;
       document.getElementById('modal-gameover').classList.remove('hidden');
       speak('ざんねん！ ライフが なくなったよ！ ホームに もどって また ちょうせんしよう！');
@@ -2139,6 +2608,7 @@
       }
       document.getElementById('modal-gameover').classList.add('hidden');
       stopLiftingLoop();
+      stopHeadingLoop();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       openScreen('home');
     }
@@ -2146,7 +2616,8 @@
     function startPracticeStep() {
       openScreen('practice');
       updateProgressHeader();
-      const type = PRACTICE_ORDER[courseState.stepIndex];
+      updateSpecialGaugeUI();
+      const type = courseState.order[courseState.stepIndex];
       currentPractice = {
         type,
         qIndex: 0,
@@ -2163,21 +2634,34 @@
       else if (type === 'dribble') loadDribbleQuestion();
       else if (type === 'shoot') loadShootQuestion();
       else if (type === 'lifting') startLiftingGame();
+      else if (type === 'heading') startHeadingGame();
+      else if (type === 'throwin') loadThrowinQuestion();
     }
 
     function nextPracticeStep() {
       stopLiftingLoop();
+      stopHeadingLoop();
+
+      // すきな れんしゅう（単種目）はそのままリザルトへ
+      if (courseState.isFreePlay) {
+        playSFX('fanfare');
+        showResult();
+        return;
+      }
+
       courseState.stepIndex++;
-      if (courseState.stepIndex < PRACTICE_ORDER.length) {
+      if (courseState.stepIndex < courseState.order.length) {
         startPracticeStep();
       } else if (courseState.half === 1) {
         // ハーフタイムへ
         playSFX('fanfare');
+        const hm = document.getElementById('halftime-msg');
+        if (hm) hm.textContent = `ぜんはん ${courseState.order.length}つの れんしゅうを クリアしたよ！`;
         document.getElementById('halftime-stars').textContent = `★${courseState.sessionStars}`;
         openScreen('halftime');
         speak('ぜんはん クリア！ ハーフタイムだよ！ すごいね！');
       } else {
-        // ごほうびPKへ
+        // ごほうびPKたいけつへ！
         playSFX('fanfare');
         startPK();
       }
@@ -2351,6 +2835,8 @@
 
     function handleWrongAttempt(customVoice = 'おしい！ よく みて もういちど！', originEl = null) {
       currentPractice.wrongCount++;
+      courseState.specialCombo = 0;
+      updateSpecialGaugeUI();
       playSFX('wrong');
       triggerWrongEffect(originEl, '❌ ざんねん！');
       const isGameOver = consumeLife();
@@ -2452,10 +2938,15 @@
 
       const chosenWord = currentPractice.data.choices[idx];
       const isCorrect = chosenWord === currentPractice.data.term.kata;
+      const fireSpecial = willFireSpecial(isCorrect);
 
-      // 3Dキック＆ボール放物線飛行アニメーション
+      // 3Dキック＆ボール放物線飛行アニメーション（必殺時は発射瞬間からボールに豪華エフェクト！）
       const is3D = typeof Game3D !== 'undefined' && Game3D.ready;
       playSFX('kick');
+      if (fireSpecial) {
+        playSFX('special');
+        if (is3D) Game3D.triggerSpecialAura('pass');
+      }
       if (is3D) {
         Game3D.playPass(idx, isCorrect);
       } else {
@@ -2470,6 +2961,7 @@
         const destY = isCorrect ? targetPos.y + targetPos.h * 0.3 : targetPos.y + targetPos.h * 0.45;
 
         ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
+        if (fireSpecial) ballInner.classList.add('ball-special-active');
         ball.style.transition = 'left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s ease-out';
         ball.style.left = `${destX}px`;
         ball.style.top = `${destY}px`;
@@ -2477,15 +2969,21 @@
       }
 
       setTimeout(() => {
-        ballInner.classList.remove('animate-spin-ball', 'ball-trail-active');
+        ballInner.classList.remove('animate-spin-ball', 'ball-trail-active', 'ball-special-active');
         if (isCorrect) {
           mateEl.classList.add('animate-happy');
           choiceBtn.classList.add('ring-4', 'ring-yellow-400', 'bg-amber-100');
           const gotStar = awardStarIfFirstTry();
-          playSFX('correct');
-          triggerSuccessEffect(choiceBtn, 26);
-          showFeedback(gotStar ? 'ナイス パス！ ★+1' : 'ナイス パス！', true, 1000);
-          speak(`ナイス パス！ ${chosenWord}！`);
+          const sp = handleSpecialGaugeOnCorrect(gotStar, fireSpecial, 'pass');
+          if (!sp.fired) playSFX('correct');
+          triggerSuccessEffect(choiceBtn, sp.fired ? 34 : 26);
+          if (sp.fired) {
+            showFeedback('🌈 レインボー パス！！ ★+2', true, 1200);
+            speak(`レインボー パス！ ${chosenWord}！`);
+          } else {
+            showFeedback(gotStar ? (sp.justMaxed ? 'ナイス パス！ 🔥まんたん！' : 'ナイス パス！ ★+1') : 'ナイス パス！', true, 1000);
+            speak(sp.justMaxed ? `ナイス パス！ ${chosenWord}！ ゲージ まんたん！` : `ナイス パス！ ${chosenWord}！`);
+          }
           setTimeout(() => {
             currentPractice.qIndex++;
             if (currentPractice.qIndex < currentPractice.totalQ) {
@@ -2511,20 +3009,25 @@
     }
 
     /* =========================================================================
-       8. 種目2：せばんごう ドリブル（3桁の数字）
+       8. 種目2：せばんごう ドリブル（3桁 または 保護者設定で4桁の数字）
           プレイヤーとボールがタップしたコーンまで走って抜く
        ========================================================================= */
     function generateConfusing3Digits() {
-      const a = Math.floor(Math.random() * 8) + 1; // 1..8
-      let b = Math.floor(Math.random() * 9) + 1;
-      let c = Math.floor(Math.random() * 9) + 1;
-      while (b === a) b = (b % 9) + 1;
-      while (c === a || c === b) c = (c % 9) + 1;
-
-      const target = `${a}${b}${c}`;
-      const d1 = `${a}${c}${b}`;
-      const d2 = `${b}${a}${c}`;
-      return { target, choices: shuffle([target, d1, d2]) };
+      const digitsCount = (saveData.settings && saveData.settings.digitCount === 4) ? 4 : 3;
+      const pool = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      if (digitsCount === 4) {
+        const [a, b, c, d] = pool;
+        const target = `${a}${b}${c}${d}`;
+        const d1 = `${a}${b}${d}${c}`;
+        const d2 = `${a}${c}${b}${d}`;
+        return { target, choices: shuffle([target, d1, d2]) };
+      } else {
+        const [a, b, c] = pool;
+        const target = `${a}${b}${c}`;
+        const d1 = `${a}${c}${b}`;
+        const d2 = `${b}${a}${c}`;
+        return { target, choices: shuffle([target, d1, d2]) };
+      }
     }
 
     function loadDribbleQuestion() {
@@ -2534,10 +3037,10 @@
 
       const q = generateConfusing3Digits();
       currentPractice.data = q;
-      const [d1, d2, d3] = q.target.split('');
+      const digits = q.target.split('');
       currentPractice.promptVoice = `${q.target}ばん の コーンへ ドリブル！`;
-      currentPractice.hintHTML = `<span>ひだりから <strong class="text-2xl text-rose-600">${d1} ・ ${d2} ・ ${d3}</strong> の じゅんばんだよ！</span>`;
-      currentPractice.hintVoice = `ひだりから、${d1}、${d2}、${d3}、だよ！`;
+      currentPractice.hintHTML = `<span>ひだりから <strong class="text-2xl text-rose-600">${digits.join(' ・ ')}</strong> の じゅんばんだよ！</span>`;
+      currentPractice.hintVoice = `ひだりから、${digits.join('、')}、だよ！`;
 
       document.getElementById('practice-subtitle').textContent = 'れんしゅう 2：せばんごう ドリブル';
       // 答えの数字は載せず、音声を聞いて探すように表示
@@ -2616,10 +3119,15 @@
 
       const chosenNum = currentPractice.data.choices[idx];
       const isCorrect = chosenNum === currentPractice.data.target;
+      const fireSpecial = willFireSpecial(isCorrect);
 
-      // 3Dドリブルダッシュ＆フェイント抜き演出
+      // 3Dドリブルダッシュ＆フェイント抜き演出（必殺時は走り出しからボールに電撃エフェクト！）
       const is3D = typeof Game3D !== 'undefined' && Game3D.ready;
       playSFX('kick');
+      if (fireSpecial) {
+        playSFX('special');
+        if (is3D) Game3D.triggerSpecialAura('dribble');
+      }
       let coneCenter = null;
       if (is3D) {
         Game3D.playDribble(idx, isCorrect);
@@ -2628,6 +3136,7 @@
         coneCenter = getRelativeCenter(coneBtn, field);
         playerInner.classList.add('animate-run');
         ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
+        if (fireSpecial) ballInner.classList.add('ball-special-active');
 
         runner.style.transition = 'left 0.65s cubic-bezier(0.25, 1, 0.5, 1), top 0.65s cubic-bezier(0.25, 1, 0.5, 1)';
         runner.style.left = `${coneCenter.x}px`;
@@ -2645,14 +3154,20 @@
 
           coneBtn.classList.add('ring-4', 'ring-yellow-400', 'bg-amber-100');
           const gotStar = awardStarIfFirstTry();
-          playSFX('correct');
-          triggerSuccessEffect(coneBtn, 26);
-          showFeedback(gotStar ? 'ナイス ドリブル！ ★+1' : 'ナイス ドリブル！', true, 1000);
-          speak(`ナイス ドリブル！ ${chosenNum}ばん！`);
+          const sp = handleSpecialGaugeOnCorrect(gotStar, fireSpecial, 'dribble');
+          if (!sp.fired) playSFX('correct');
+          triggerSuccessEffect(coneBtn, sp.fired ? 34 : 26);
+          if (sp.fired) {
+            showFeedback('⚡ スーパー ドリブル！！ ★+2', true, 1200);
+            speak(`スーパー ドリブル！ ${chosenNum}ばん！`);
+          } else {
+            showFeedback(gotStar ? (sp.justMaxed ? 'ナイス ドリブル！ 🔥まんたん！' : 'ナイス ドリブル！ ★+1') : 'ナイス ドリブル！', true, 1000);
+            speak(sp.justMaxed ? `ナイス ドリブル！ ${chosenNum}ばん！ ゲージ まんたん！` : `ナイス ドリブル！ ${chosenNum}ばん！`);
+          }
 
           setTimeout(() => {
             playerInner.classList.remove('animate-run');
-            ballInner.classList.remove('animate-spin-ball', 'ball-trail-active');
+            ballInner.classList.remove('animate-spin-ball', 'ball-trail-active', 'ball-special-active');
             currentPractice.qIndex++;
             if (currentPractice.qIndex < currentPractice.totalQ) {
               loadDribbleQuestion();
@@ -2680,39 +3195,53 @@
     }
 
     /* =========================================================================
-       9. 種目3：コースねらい シュート（足し算15まで・引き算は最大10から）
-          蹴る人からタップした的のど真ん中へボールが縮小＋回転して飛ぶ
+       9. 種目3：コースねらい シュート（ふつう：足し15/引き10、ステップアップ：足し20/引き15）
        ========================================================================= */
     function generateCalcQuestion() {
+      const isHard = saveData.settings && saveData.settings.calcLevel === 'hard';
       const isAdd = Math.random() < 0.55;
       let a, b, ans, op, text;
       if (isAdd) {
-        // 1桁 + 1桁、答えは15まで
-        a = Math.floor(Math.random() * 9) + 1;
-        const maxB = Math.min(9, 15 - a);
-        b = Math.floor(Math.random() * maxB) + 1;
+        if (isHard) {
+          // ステップアップ：答えが最大20まで（くり上がり含む）
+          a = Math.floor(Math.random() * 11) + 2; // 2..12
+          const maxB = Math.min(9, 20 - a);
+          b = Math.floor(Math.random() * maxB) + 1;
+        } else {
+          // ふつう：1桁 + 1桁、答えは15まで
+          a = Math.floor(Math.random() * 9) + 1;
+          const maxB = Math.min(9, 15 - a);
+          b = Math.floor(Math.random() * maxB) + 1;
+        }
         ans = a + b;
         op = '+';
         text = `${a} + ${b}`;
       } else {
-        // 最大10からの引き算（答えは1以上）
-        a = Math.floor(Math.random() * 9) + 2; // 2..10
-        b = Math.floor(Math.random() * (a - 1)) + 1; // 1..(a-1)
+        if (isHard) {
+          // ステップアップ：最大15からの引き算
+          a = Math.floor(Math.random() * 11) + 5; // 5..15
+          b = Math.floor(Math.random() * Math.min(9, a - 1)) + 1;
+        } else {
+          // ふつう：最大10からの引き算（答えは1以上）
+          a = Math.floor(Math.random() * 9) + 2; // 2..10
+          b = Math.floor(Math.random() * (a - 1)) + 1; // 1..(a-1)
+        }
         ans = a - b;
         op = '-';
         text = `${a} - ${b}`;
       }
 
       // 選択肢4つ生成（紛らわしい近い数字）
+      const maxCand = isHard ? 21 : 16;
       const set = new Set([ans]);
       const offsets = shuffle([-3, -2, -1, 1, 2, 3, 4]);
       for (const off of offsets) {
         if (set.size >= 4) break;
         const cand = ans + off;
-        if (cand >= 0 && cand <= 16) set.add(cand);
+        if (cand >= 0 && cand <= maxCand) set.add(cand);
       }
       while (set.size < 4) {
-        set.add(Math.floor(Math.random() * 15) + 1);
+        set.add(Math.floor(Math.random() * (isHard ? 20 : 15)) + 1);
       }
       return { a, b, ans, op, text, choices: shuffle(Array.from(set)) };
     }
@@ -2786,7 +3315,7 @@
             <div id="shoot-targets-layer" class="${is3D ? 'relative w-full h-full z-20' : 'relative z-20 w-full h-full grid grid-cols-2 grid-rows-2 gap-x-10 sm:gap-x-28 gap-y-2 items-center justify-items-center'}">
               ${q.choices.map((val, idx) => `
                 <button id="shoot-target-${idx}" onclick="onSelectShoot(${idx})"
-                  class="game-btn ${is3D ? 'shoot-target-3d' : ''} w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 border-4 border-white shadow-xl flex items-center justify-center">
+                  class="game-btn shoot-target-btn ${is3D ? 'shoot-target-3d' : ''} w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 border-4 border-white shadow-xl flex items-center justify-center">
                   <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-4 border-rose-500 bg-white flex items-center justify-center shadow-inner">
                     <span class="text-2xl sm:text-3xl font-black text-slate-900">${val}</span>
                   </div>
@@ -2863,10 +3392,15 @@
       const chosenVal = currentPractice.data.choices[idx];
       const isCorrect = chosenVal === currentPractice.data.ans;
       const isLeft = idx % 2 === 0;
+      const fireSpecial = willFireSpecial(isCorrect);
 
-      // 3Dシュート＆キーパーダイブ演出
+      // 3Dシュート＆キーパーダイブ演出（必殺時は蹴った瞬間から炎オーラ＆リング！）
       const is3D = typeof Game3D !== 'undefined' && Game3D.ready;
       playSFX('kick');
+      if (fireSpecial) {
+        playSFX('special');
+        if (is3D) Game3D.triggerSpecialAura('shoot');
+      }
       let tc = null;
       if (is3D) {
         Game3D.playShoot(idx, isCorrect);
@@ -2879,6 +3413,7 @@
         // 的のど真ん中へシュート！
         tc = getRelativeCenter(targetBtn, field);
         ballInner.classList.add('animate-spin-ball', 'ball-trail-active');
+        if (fireSpecial) ballInner.classList.add('ball-special-active');
         ball.style.transition = 'left 0.45s cubic-bezier(0.16, 1, 0.3, 1), top 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s ease-out';
         ball.style.left = `${tc.x}px`;
         ball.style.top = `${tc.y}px`;
@@ -2895,15 +3430,21 @@
       }
 
       setTimeout(() => {
-        ballInner.classList.remove('animate-spin-ball', 'ball-trail-active');
+        ballInner.classList.remove('animate-spin-ball', 'ball-trail-active', 'ball-special-active');
         if (isCorrect) {
           goal.classList.add('animate-net-shake');
           targetBtn.innerHTML = '<span class="text-4xl animate-pop">💥</span>';
           const gotStar = awardStarIfFirstTry();
-          playSFX('correct');
-          triggerSuccessEffect(targetBtn, 28);
-          showFeedback(gotStar ? 'ゴーーール！！ ★+1' : 'ゴーーール！！', true, 1000);
-          speak(`ナイス シュート！ こたえは ${chosenVal}！`);
+          const sp = handleSpecialGaugeOnCorrect(gotStar, fireSpecial, 'shoot');
+          if (!sp.fired) playSFX('correct');
+          triggerSuccessEffect(targetBtn, sp.fired ? 36 : 28);
+          if (sp.fired) {
+            showFeedback('🔥 ファイヤー シュート！！ ★+2', true, 1250);
+            speak(`ファイヤー シュート！ ゴーーール！ こたえは ${chosenVal}！`);
+          } else {
+            showFeedback(gotStar ? (sp.justMaxed ? 'ゴーーール！！ 🔥まんたん！' : 'ゴーーール！！ ★+1') : 'ゴーーール！！', true, 1000);
+            speak(sp.justMaxed ? `ナイス シュート！ こたえは ${chosenVal}！ ゲージ まんたん！` : `ナイス シュート！ こたえは ${chosenVal}！`);
+          }
 
           setTimeout(() => {
             currentPractice.qIndex++;
@@ -2912,7 +3453,7 @@
             } else {
               nextPracticeStep();
             }
-          }, 1150);
+          }, 1200);
         } else {
           targetBtn.classList.add('animate-shake');
           setTimeout(() => targetBtn.classList.remove('animate-shake'), 500);
@@ -3280,6 +3821,10 @@
         if (ballInner) ballInner.classList.add('ball-glow-perfect');
 
         courseState.sessionStars += 2;
+        if (courseState.specialCombo < SPECIAL_COMBO_MAX) {
+          courseState.specialCombo++;
+          updateSpecialGaugeUI();
+        }
         updateProgressHeader();
         playSFX('correct');
         triggerSuccessEffect(ballEl, 32);
@@ -3290,6 +3835,384 @@
           nextPracticeStep();
         }, 1350);
       }
+    }
+
+    /* =========================================================================
+       10.5 新種目5：タイミング ヘディング（クロスボールを合わせてゴールへ！）
+            合計5回成功でクリア。失敗してもライフは減らずテンポよく再挑戦！
+       ========================================================================= */
+    let headingState = {
+      active: false,
+      waitingTap: false,
+      count: 0,
+      target: 5,
+      progress: 0,    // 0.0 (右端) → 1.0 (頭上ベスト) → 1.45 (通り過ぎ)
+      speed: 0.56,
+      rafId: null,
+      lastTime: 0,
+      nextTimer: null
+    };
+
+    function stopHeadingLoop() {
+      headingState.active = false;
+      headingState.waitingTap = false;
+      if (headingState.rafId) {
+        cancelAnimationFrame(headingState.rafId);
+        headingState.rafId = null;
+      }
+      if (headingState.nextTimer) {
+        clearTimeout(headingState.nextTimer);
+        headingState.nextTimer = null;
+      }
+    }
+
+    function startHeadingGame() {
+      hideHint();
+      stopLiftingLoop();
+      stopHeadingLoop();
+
+      headingState = {
+        active: false,
+        waitingTap: false,
+        count: 0,
+        target: 5,
+        progress: 0,
+        speed: 0.56,
+        rafId: null,
+        lastTime: 0,
+        nextTimer: null
+      };
+
+      currentPractice.promptVoice = 'はじめる ボタンを おして、ボールが きいろの わに きたら タップして ヘディング！';
+      document.getElementById('practice-subtitle').textContent = 'れんしゅう 5：タイミング ヘディング';
+      document.getElementById('practice-prompt').innerHTML = 'わっか に きたら <span class="text-sky-600">タップで ヘディング！</span>';
+      document.getElementById('practice-q-counter').textContent = '0/5';
+      document.getElementById('btn-hint').classList.add('hidden');
+
+      const stage = document.getElementById('practice-stage');
+      stage.innerHTML = `
+        <div id="heading-area" onclick="tapHeading()" class="relative w-full h-full max-w-2xl bg-gradient-to-b from-sky-300/35 via-emerald-500/20 to-emerald-800/40 rounded-3xl border-4 border-white/80 overflow-hidden cursor-pointer select-none">
+          <!-- 背景の大きな成功数 -->
+          <div id="head-big-num" class="pointer-events-none absolute inset-x-0 top-4 text-center text-6xl sm:text-7xl font-black text-white/35">0 / 5</div>
+          <!-- 判定文字 -->
+          <div id="head-judge-text" class="pointer-events-none absolute inset-x-0 top-20 text-center text-2xl sm:text-4xl font-black drop-shadow-[0_3px_0_rgba(0,0,0,0.6)] z-20"></div>
+
+          <!-- ターゲットリング（3Dモード時は3Dベスト打点へ自動投影して完全一致！） -->
+          <div id="heading-target-ring" class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-dashed border-emerald-200/80 bg-emerald-400/15 flex items-center justify-center z-10" style="left: 50%; top: 37%;">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-4 border-yellow-300 bg-yellow-300/30 shadow-[0_0_18px_rgba(253,224,71,0.55)] flex items-center justify-center">
+              <span class="text-xs font-black text-yellow-100 drop-shadow">ここ！</span>
+            </div>
+          </div>
+
+          <!-- 2Dフォールバック用 選手＆飛んでくるボール -->
+          <div id="head-player-2d" class="only-2d pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 w-24 h-28 sm:w-28 sm:h-32 transition-transform z-10">
+            ${renderPlayerSVG()}
+          </div>
+          <div id="head-ball-2d" class="only-2d pointer-events-none absolute w-14 h-14 -translate-x-1/2 -translate-y-1/2 z-20" style="left: 92%; top: 37%;">
+            ${renderBallSVG()}
+          </div>
+
+          <!-- 開始オーバーレイ -->
+          <div id="head-start-overlay" onclick="event.stopPropagation()" class="absolute inset-0 bg-emerald-950/65 z-30 flex flex-col items-center justify-center gap-4 p-4">
+            <div class="bg-white/95 rounded-3xl px-5 py-3 text-center shadow-xl border-4 border-sky-400">
+              <div class="text-lg sm:text-2xl font-black text-sky-700">🗣️⚽ ヘディング 5ほん チャレンジ！</div>
+              <div class="text-xs sm:text-base font-bold text-slate-600 mt-1">
+                よこから くる ボールが「ここ！」の わに きたら<br>タップして ゴールへ ヘディングしよう！
+              </div>
+            </div>
+            <button onclick="beginHeading()" class="game-btn bg-gradient-to-b from-sky-400 to-blue-600 text-white font-black text-2xl sm:text-4xl px-10 py-4 rounded-3xl border-4 border-white shadow-2xl animate-pop">
+              ▶ はじめる！
+            </button>
+          </div>
+        </div>
+      `;
+
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.setMode('heading');
+        Game3D.syncHeadingCross(0);
+        requestAnimationFrame(syncHeadingRing3D);
+      }
+      speak(currentPractice.promptVoice);
+    }
+
+    /* 3Dヘディングのベスト打点に「ここ！」リングをぴったり投影配置する */
+    function syncHeadingRing3D() {
+      if (typeof Game3D === 'undefined' || !Game3D.ready) return;
+      const area = document.getElementById('heading-area');
+      const ring = document.getElementById('heading-target-ring');
+      if (!area || !ring) return;
+      const pt = Game3D.getHeadingTargetScreenPosition(area);
+      if (!pt) return;
+      ring.style.left = `${pt.x}px`;
+      ring.style.top = `${pt.y}px`;
+    }
+
+    function beginHeading() {
+      const ov = document.getElementById('head-start-overlay');
+      if (ov) ov.classList.add('hidden');
+      launchNextHeadingBall();
+    }
+
+    function launchNextHeadingBall() {
+      if (headingState.count >= headingState.target) return;
+      headingState.active = true;
+      headingState.waitingTap = true;
+      headingState.progress = 0;
+      headingState.speed = 0.54 + Math.random() * 0.14;
+      headingState.lastTime = performance.now();
+      showHeadJudgeText('ボールが くるよ！', 'text-sky-200');
+      playSFX('kick');
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.resetHeadingRound();
+      }
+      headingState.rafId = requestAnimationFrame(headingLoop);
+    }
+
+    function showHeadJudgeText(text, colorClass = 'text-yellow-300') {
+      const el = document.getElementById('head-judge-text');
+      if (!el) return;
+      el.className = `pointer-events-none absolute inset-x-0 top-20 text-center text-2xl sm:text-4xl font-black drop-shadow-[0_3px_0_rgba(0,0,0,0.6)] z-20 animate-pop ${colorClass}`;
+      el.textContent = text;
+    }
+
+    function headingLoop(now) {
+      if (!headingState.active) return;
+      const dt = Math.min(0.05, (now - headingState.lastTime) / 1000 || 0.016);
+      headingState.lastTime = now;
+      headingState.progress += headingState.speed * dt;
+
+      // 2Dボール位置更新（右端95% → 中央50%・高さ37%のリング中央 → 左端10%）
+      const bx = 95 - headingState.progress * 45;
+      const by = 53 - Math.sin(Math.min(1, headingState.progress * 0.78) * Math.PI) * 25;
+      const b2d = document.getElementById('head-ball-2d');
+      if (b2d) {
+        b2d.style.left = `${bx}%`;
+        b2d.style.top = `${by}%`;
+      }
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.syncHeadingCross(headingState.progress);
+      }
+
+      // 通り過ぎたらミス（ライフは減らず自動で次ボールへ）
+      if (headingState.progress >= 1.42) {
+        headingState.active = false;
+        headingState.waitingTap = false;
+        playSFX('wrong');
+        showHeadJudgeText('💦 とおりすぎた！ つぎ いこう！', 'text-rose-300');
+        triggerWrongEffect(null, '💦 おしい！');
+        headingState.nextTimer = setTimeout(() => launchNextHeadingBall(), 1100);
+        return;
+      }
+
+      headingState.rafId = requestAnimationFrame(headingLoop);
+    }
+
+    function tapHeading() {
+      if (!headingState.active || !headingState.waitingTap) return;
+      headingState.waitingTap = false;
+      headingState.active = false;
+      if (headingState.rafId) {
+        cancelAnimationFrame(headingState.rafId);
+        headingState.rafId = null;
+      }
+
+      const diff = Math.abs(headingState.progress - 1.0);
+      const isPerfect = diff <= 0.14;
+      const isNice = diff <= 0.30;
+
+      // 2Dジャンプ演出
+      const p2d = document.getElementById('head-player-2d');
+      if (p2d) {
+        p2d.style.transform = 'translate(-50%, -44px) scale(1.1)';
+        setTimeout(() => { if (p2d) p2d.style.transform = 'translate(-50%, 0px) scale(1)'; }, 260);
+      }
+
+      if (isNice) {
+        headingState.count++;
+        document.getElementById('head-big-num').textContent = `${headingState.count} / ${headingState.target}`;
+        document.getElementById('practice-q-counter').textContent = `${headingState.count}/${headingState.target}`;
+
+        const sp = isPerfect ? handleSpecialGaugeOnCorrect(true, false, 'heading') : { fired: false, justMaxed: false };
+        if (typeof Game3D !== 'undefined' && Game3D.ready) {
+          Game3D.playHeadingHit(isPerfect || sp.fired);
+        }
+        if (sp.fired) {
+          showHeadJudgeText('🔥 メテオ ヘディング！！', 'text-yellow-300');
+          triggerSuccessEffect(null, 32);
+          speak('メテオ ヘディング！ ゴーーール！');
+        } else if (isPerfect) {
+          playSFX('perfect');
+          showHeadJudgeText('✨ スーパー ヘディング！！ ✨', 'text-yellow-300');
+          triggerSuccessEffect(null, 20);
+          speak('スーパー ヘディング！');
+        } else {
+          playSFX('kick');
+          playSFX('correct');
+          showHeadJudgeText('ナイス ヘディング！', 'text-emerald-200');
+          triggerSuccessEffect(null, 14);
+        }
+
+        if (headingState.count >= headingState.target) {
+          courseState.sessionStars += 2;
+          updateProgressHeader();
+          showFeedback('ヘディング 5ほん クリア！！ ★+2', true, 1200);
+          speak('ごほん クリア！ ナイス ヘディング！');
+          headingState.nextTimer = setTimeout(() => nextPracticeStep(), 1350);
+        } else {
+          headingState.nextTimer = setTimeout(() => launchNextHeadingBall(), 1100);
+        }
+      } else {
+        // 早すぎ・遅すぎ（ライフは減らない）
+        playSFX('wrong');
+        if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.playHeadingMiss();
+        const msg = headingState.progress < 1.0 ? 'はやかった！ もういちど！' : 'おそかった！ もういちど！';
+        showHeadJudgeText('💦 ' + msg, 'text-rose-300');
+        triggerWrongEffect(null, '💦 もういちど！');
+        headingState.nextTimer = setTimeout(() => launchNextHeadingBall(), 1100);
+      }
+    }
+
+    /* =========================================================================
+       10.6 新種目6：ねらえ！ スローイン（なかま探し・しりとり・かずくらべ）
+       ========================================================================= */
+    const THROWIN_BANK = [
+      { prompt: '「あかい もの」は どれ？', voice: 'あかい ものは どれ？ スローインしよう！', ans: '🍎 りんご', others: ['🍌 ばなな', '🥦 ぶろっこりー'], hint: 'まっかな くだものだよ！' },
+      { prompt: '「きいろい もの」は どれ？', voice: 'きいろい ものは どれ？ スローインしよう！', ans: '🍌 ばなな', others: ['🍓 いちご', '🍇 ぶどう'], hint: 'さるさんが すきな くだものだよ！' },
+      { prompt: '「どうぶつ」は どれ？', voice: 'どうぶつは どれ？ スローインしよう！', ans: '🦁 らいおん', others: ['🚌 ばす', '⚽ ぼーる'], hint: 'いきていて うごく どうぶつだよ！' },
+      { prompt: '「のりもの」は どれ？', voice: 'のりものは どれ？ スローインしよう！', ans: '🚄 しんかんせん', others: ['🐶 いぬ', '🍙 おにぎり'], hint: 'ひとを のせて はしるものだよ！' },
+      { prompt: '「たべもの」は どれ？', voice: 'たべものは どれ？ スローインしよう！', ans: '🍙 おにぎり', others: ['👟 くつ', '✏️ えんぴつ'], hint: 'おいしく たべられる ものだよ！' },
+      { prompt: '「うみに いる もの」は どれ？', voice: 'うみに いる ものは どれ？ スローインしよう！', ans: '🐳 くじら', others: ['🦒 きりん', '🐘 ぞう'], hint: 'みずの なかを およぐよ！' },
+      { prompt: '「そらを とぶ もの」は どれ？', voice: 'そらを とぶ ものは どれ？ スローインしよう！', ans: '✈️ ひこうき', others: ['🚗 くるま', '🚢 ふね'], hint: 'くもの うえを とぶよ！' },
+      { prompt: 'しりとり！「りんご」の つぎは？', voice: 'しりとり！ りんごの つぎ、ご から はじまるのは どれ？', ans: '🥅 ゴール', others: ['⚽ パス', '🧤 キーパー'], hint: '「ご」から はじまる ことばだよ！' },
+      { prompt: 'しりとり！「トマト」の つぎは？', voice: 'しりとり！ トマトの つぎ、と から はじまるのは どれ？', ans: '⚽ トラップ', others: ['🏃 ドリブル', '📣 ホイッスル'], hint: '「と」から はじまる ことばだよ！' },
+      { prompt: 'しりとり！「すいか」の つぎは？', voice: 'しりとり！ すいかの つぎ、か から はじまるのは どれ？', ans: '🐢 かめ', others: ['🐶 いぬ', '🐱 ねこ'], hint: '「か」から はじまる ことばだよ！' },
+      { prompt: 'しりとり！「ねこ」の つぎは？', voice: 'しりとり！ ねこの つぎ、こ から はじまるのは どれ？', ans: '🚩 コーナー', others: ['🟥 レッド', '🟨 イエロー'], hint: '「こ」から はじまる ことばだよ！' }
+    ];
+
+    function generateThrowinQuestion() {
+      // 約40%で「かずの くらべっこ」、60%で「なかま・しりとり」
+      if (Math.random() < 0.42) {
+        const isHard = (saveData.settings && saveData.settings.digitCount === 4);
+        const maxNum = isHard ? 900 : 120;
+        const set = new Set();
+        while (set.size < 3) {
+          set.add(Math.floor(Math.random() * maxNum) + 12);
+        }
+        const nums = Array.from(set);
+        const askBig = Math.random() < 0.5;
+        const ansVal = askBig ? Math.max(...nums) : Math.min(...nums);
+        return {
+          prompt: askBig ? 'いちばん <span class="text-teal-600">おおきい かず</span> は どれ？' : 'いちばん <span class="text-teal-600">ちいさい かず</span> は どれ？',
+          voice: askBig ? 'いちばん おおきい かずに スローインしよう！' : 'いちばん ちいさい かずに スローインしよう！',
+          ans: String(ansVal),
+          choices: shuffle(nums.map(String)),
+          hint: askBig ? 'ひだりの くらい（いちばん おおきい けた）を くらべてみよう！' : 'いちばん すくない かずを さがしてみよう！'
+        };
+      } else {
+        const item = THROWIN_BANK[Math.floor(Math.random() * THROWIN_BANK.length)];
+        return {
+          prompt: `<span class="text-teal-600">${item.prompt}</span>`,
+          voice: item.voice,
+          ans: item.ans,
+          choices: shuffle([item.ans, ...item.others]),
+          hint: item.hint
+        };
+      }
+    }
+
+    function loadThrowinQuestion() {
+      hideHint();
+      currentPractice.wrongCount = 0;
+      currentPractice.locked = false;
+
+      const q = generateThrowinQuestion();
+      currentPractice.data = q;
+      currentPractice.promptVoice = q.voice;
+      currentPractice.hintHTML = `<span>💡 ${q.hint}</span>`;
+      currentPractice.hintVoice = q.hint;
+
+      document.getElementById('practice-subtitle').textContent = 'れんしゅう 6：ねらえ！ スローイン';
+      document.getElementById('practice-prompt').innerHTML = q.prompt;
+      document.getElementById('practice-q-counter').textContent = `${currentPractice.qIndex + 1}/${currentPractice.totalQ}`;
+      document.getElementById('btn-hint').classList.remove('hidden');
+
+      const stage = document.getElementById('practice-stage');
+      const u = getEquippedUniform();
+      const s = getEquippedSpike();
+      if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.setMode('throwin');
+
+      stage.innerHTML = `
+        <div id="throwin-field" onclick="onTap3DField(event, 'throwin')" class="relative w-full h-full flex flex-col justify-between items-center py-2 sm:py-4 overflow-hidden">
+          <div class="w-full grid grid-cols-3 gap-2 sm:gap-5 px-1 sm:px-6 z-10 mt-1">
+            ${q.choices.map((label, idx) => `
+              <button id="throwin-choice-${idx}" onclick="event.stopPropagation(); onSelectThrowin(${idx})"
+                class="game-btn anime-card bg-white/95 hover:bg-teal-50 rounded-3xl p-2 sm:p-3 border-4 border-teal-400 flex flex-col items-center justify-between shadow-lg">
+                <div class="bg-teal-600 text-white font-black text-sm sm:text-xl px-2 py-2 sm:py-2.5 rounded-2xl w-full text-center shadow leading-tight">
+                  ${label}
+                </div>
+                <div id="throwin-mate-${idx}" class="only-2d w-16 h-20 sm:w-24 sm:h-28 mt-1 transition-transform">
+                  ${renderPlayerSVG(u, s, String(idx + 7), idx + 1)}
+                </div>
+              </button>
+            `).join('')}
+          </div>
+          <div class="only-2d relative flex items-end justify-center z-10 mb-1">
+            <div class="w-20 h-24 sm:w-28 sm:h-32">${renderPlayerSVG()}</div>
+          </div>
+        </div>
+      `;
+      speak(currentPractice.promptVoice);
+    }
+
+    function onSelectThrowin(idx) {
+      if (currentPractice.locked) return;
+      currentPractice.locked = true;
+
+      const btn = document.getElementById('throwin-choice-' + idx);
+      const chosen = currentPractice.data.choices[idx];
+      const isCorrect = chosen === currentPractice.data.ans;
+      const fireSpecial = willFireSpecial(isCorrect);
+
+      // スローイン専用効果音＋必殺時は投げた瞬間からボールに豪華エフェクト！
+      playSFX('throw');
+      if (fireSpecial) {
+        playSFX('special');
+        if (typeof Game3D !== 'undefined' && Game3D.ready) Game3D.triggerSpecialAura('throwin');
+      }
+      if (typeof Game3D !== 'undefined' && Game3D.ready) {
+        Game3D.playThrowin(idx, isCorrect);
+      }
+
+      setTimeout(() => {
+        if (isCorrect) {
+          btn.classList.add('ring-4', 'ring-yellow-400', 'bg-amber-100');
+          const gotStar = awardStarIfFirstTry();
+          const sp = handleSpecialGaugeOnCorrect(gotStar, fireSpecial, 'throwin');
+          if (!sp.fired) playSFX('correct');
+          triggerSuccessEffect(btn, sp.fired ? 34 : 26);
+          if (sp.fired) {
+            showFeedback('🔥 ロング スローイン！！ ★+2', true, 1200);
+            speak('ロング スローイン！ せいかい！');
+          } else {
+            showFeedback(gotStar ? (sp.justMaxed ? 'ナイス スローイン！ 🔥まんたん！' : 'ナイス スローイン！ ★+1') : 'ナイス スローイン！', true, 1000);
+            speak(sp.justMaxed ? 'ナイス スローイン！ ゲージ まんたん！' : 'ナイス スローイン！');
+          }
+          setTimeout(() => {
+            currentPractice.qIndex++;
+            if (currentPractice.qIndex < currentPractice.totalQ) {
+              loadThrowinQuestion();
+            } else {
+              nextPracticeStep();
+            }
+          }, 1150);
+        } else {
+          btn.classList.add('animate-shake');
+          setTimeout(() => btn.classList.remove('animate-shake'), 500);
+          const isOver = handleWrongAttempt('おしい！ よく かんがえて もういちど！', btn);
+          if (isOver) return;
+          setTimeout(() => { currentPractice.locked = false; }, 1200);
+        }
+      }, 560);
     }
 
     /* =========================================================================
@@ -3437,39 +4360,60 @@
        12. コースクリア・リザルト画面＆アイテム解放（最終報酬：サムライブルー）
        ========================================================================= */
     function showResult() {
-      const pkBonusStars = courseState.pkGoals * 2;
+      const isFree = !!courseState.isFreePlay;
+      const isPKResult = !isFree || courseState.freePlayMode === 'pk';
+      const pkBonusStars = isPKResult ? courseState.pkGoals * 2 : 0;
       const totalGained = courseState.sessionStars + pkBonusStars;
 
       saveData.stars += totalGained;
-      saveData.clears++;
-
-      // 未解放アイテムから1つ解放（最終報酬 u_japan は他を全部集めてから最後に解放）
-      const allItems = [
-        ...ITEMS.uniform.map(i => ({ ...i, cat: 'uniform' })),
-        ...ITEMS.ball.map(i => ({ ...i, cat: 'ball' })),
-        ...ITEMS.spike.map(i => ({ ...i, cat: 'spike' }))
-      ];
-      const lockedNormal = allItems.filter(i => !i.isFinalReward && !saveData.unlocked.includes(i.id));
-      const lockedFinal = allItems.filter(i => i.isFinalReward && !saveData.unlocked.includes(i.id));
+      if (!isFree) saveData.clears++;
 
       let newlyUnlocked = null;
-      if (lockedNormal.length > 0) {
-        newlyUnlocked = lockedNormal[0];
-        saveData.unlocked.push(newlyUnlocked.id);
-      } else if (lockedFinal.length > 0) {
-        newlyUnlocked = lockedFinal[0];
-        saveData.unlocked.push(newlyUnlocked.id);
+      if (!isFree) {
+        // 2周コースクリア時のみ未解放アイテムから1つ解放（最終報酬 u_japan は他を全部集めてから最後に解放）
+        const allItems = [
+          ...ITEMS.uniform.map(i => ({ ...i, cat: 'uniform' })),
+          ...ITEMS.ball.map(i => ({ ...i, cat: 'ball' })),
+          ...ITEMS.spike.map(i => ({ ...i, cat: 'spike' }))
+        ];
+        const lockedNormal = allItems.filter(i => !i.isFinalReward && !saveData.unlocked.includes(i.id));
+        const lockedFinal = allItems.filter(i => i.isFinalReward && !saveData.unlocked.includes(i.id));
+
+        if (lockedNormal.length > 0) {
+          newlyUnlocked = lockedNormal[0];
+          saveData.unlocked.push(newlyUnlocked.id);
+        } else if (lockedFinal.length > 0) {
+          newlyUnlocked = lockedFinal[0];
+          saveData.unlocked.push(newlyUnlocked.id);
+        }
       }
 
       persistSave();
 
+      const titleEl = document.getElementById('res-title');
+      const subLabelEl = document.getElementById('res-sub-label');
+      const unlockHeaderEl = document.getElementById('res-unlock-header');
       document.getElementById('res-stars').textContent = `+${totalGained} ★`;
-      document.getElementById('res-pk').textContent = `${courseState.pkGoals} てん`;
+
+      if (isFree && courseState.freePlayMode !== 'pk') {
+        if (titleEl) titleEl.textContent = 'れんしゅう クリア！！';
+        if (subLabelEl) subLabelEl.textContent = 'のこり ライフ';
+        document.getElementById('res-pk').textContent = `❤️×${courseState.lives}`;
+      } else {
+        if (titleEl) titleEl.textContent = isFree ? 'PK たいけつ けっか！' : 'きょうの れんしゅう クリア！';
+        if (subLabelEl) subLabelEl.textContent = 'PK ゴール';
+        document.getElementById('res-pk').textContent = `${courseState.pkGoals} てん`;
+      }
 
       const previewEl = document.getElementById('res-unlock-preview');
       const nameEl = document.getElementById('res-unlock-name');
 
-      if (newlyUnlocked) {
+      if (isFree) {
+        if (unlockHeaderEl) unlockHeaderEl.textContent = '⭐ よく がんばったね！';
+        previewEl.innerHTML = '<div class="text-5xl">⚽✨</div>';
+        nameEl.textContent = '2しゅうコース クリアで アイテムが もらえるよ！';
+      } else if (newlyUnlocked) {
+        if (unlockHeaderEl) unlockHeaderEl.textContent = '🎁 ごほうび ゲット！';
         if (newlyUnlocked.cat === 'uniform') {
           previewEl.innerHTML = `<div class="w-20 h-20">${renderPlayerSVG(newlyUnlocked, getEquippedSpike(), '10')}</div>`;
         } else if (newlyUnlocked.cat === 'ball') {
@@ -3481,17 +4425,24 @@
           ? `👑 さいしゅう ごほうび！「${newlyUnlocked.name}」ゲット！`
           : `「${newlyUnlocked.name}」を ゲットしたよ！`;
       } else {
+        if (unlockHeaderEl) unlockHeaderEl.textContent = '👑 コンプリート！';
         previewEl.innerHTML = '<div class="text-5xl">👑</div>';
         nameEl.textContent = 'ぜんぶの アイテム コンプリート！ すごい！';
       }
+
+      // ボタン切り替え（コース用 vs フリープレイ用）
+      document.getElementById('res-actions-course').classList.toggle('hidden', isFree);
+      document.getElementById('res-actions-free').classList.toggle('hidden', !isFree);
 
       openScreen('result');
       playSFX('fanfare');
       triggerSuccessEffect(null, 36);
       speak(
-        newlyUnlocked
-          ? `きょうの れんしゅう クリア！ おめでとう！ ${newlyUnlocked.name} を ゲットしたよ！`
-          : 'きょうの れんしゅう クリア！ ぜんぶの アイテムを あつめたよ！ すごいね！'
+        isFree
+          ? `クリア おめでとう！ スターを ${totalGained}こ ゲットしたよ！`
+          : newlyUnlocked
+            ? `きょうの れんしゅう クリア！ おめでとう！ ${newlyUnlocked.name} を ゲットしたよ！`
+            : 'きょうの れんしゅう クリア！ ぜんぶの アイテムを あつめたよ！ すごいね！'
       );
     }
 
@@ -3524,6 +4475,8 @@
       let goalGroup = null;
       let goalNetGroup = null;
       let netShakeTimer = 0;
+      let specialAuraTimer = 0;
+      let specialAuraKind = 'shoot';
       let cones = [];
       let liftingRingsGroup = null;
       let hero = null;
@@ -3557,6 +4510,8 @@
       ];
       const PASS_MATE_X = [-2.55, 0, 2.55];
       const DRIBBLE_CONE_X = [-2.45, 0, 2.45];
+      // ヘディング：キャラクターにかぶらない見やすい打点座標（progress=1.0の通過点）
+      const HEADING_HIT_WORLD = { x: -0.35, y: 2.88, z: 1.85 };
 
       /* --- 共通テクスチャ生成ヘルパー --- */
       function makeToonGradient() {
@@ -4238,8 +5193,31 @@
         perfectGlow.visible = false;
         group.add(perfectGlow);
 
+        // ひっさつ技専用：ボールを包む光のハロー＆2重エネルギーリング（超軽量ジオメトリ）
+        const specialHalo = new THREE.Mesh(
+          new THREE.SphereGeometry(0.56, 12, 8),
+          new THREE.MeshBasicMaterial({ color: '#f97316', transparent: true, opacity: 0.52 })
+        );
+        specialHalo.visible = false;
+        group.add(specialHalo);
+
+        const specialRing1 = new THREE.Mesh(
+          new THREE.TorusGeometry(0.62, 0.07, 6, 20),
+          new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.94 })
+        );
+        specialRing1.visible = false;
+        group.add(specialRing1);
+
+        const specialRing2 = new THREE.Mesh(
+          new THREE.TorusGeometry(0.78, 0.055, 6, 20),
+          new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.86 })
+        );
+        specialRing2.rotation.set(Math.PI / 3, 0.6, 0);
+        specialRing2.visible = false;
+        group.add(specialRing2);
+
         scene.add(group);
-        ball = { group, mesh, meshMat, shadow, galaxyRing, fireAura, perfectGlow };
+        ball = { group, mesh, meshMat, shadow, galaxyRing, fireAura, perfectGlow, specialHalo, specialRing1, specialRing2 };
         updateBallAppearance();
       }
 
@@ -4513,20 +5491,20 @@
         }
       }
 
-      function spawnTrail(x, y, z) {
+      function spawnTrail(x, y, z, scale = 0.65) {
         if (!ready) return;
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
           if (p.life <= 0) {
-            p.life = 0.28;
-            p.maxLife = 0.28;
-            p.mesh.position.set(x + (Math.random() - 0.5) * 0.2, y + (Math.random() - 0.5) * 0.2, z);
-            p.vx = (Math.random() - 0.5) * 0.6;
-            p.vy = 0.4 + Math.random() * 0.5;
-            p.vz = (Math.random() - 0.5) * 0.6;
-            p.mesh.scale.setScalar(0.65);
+            p.life = scale > 0.9 ? 0.42 : 0.28;
+            p.maxLife = p.life;
+            p.mesh.position.set(x + (Math.random() - 0.5) * 0.28, y + (Math.random() - 0.5) * 0.28, z + (Math.random() - 0.5) * 0.18);
+            p.vx = (Math.random() - 0.5) * 1.1;
+            p.vy = 0.45 + Math.random() * 0.85;
+            p.vz = (Math.random() - 0.5) * 1.1;
+            p.mesh.scale.setScalar(scale);
             p.mesh.visible = true;
-            p.mesh.material.opacity = 0.9;
+            p.mesh.material.opacity = 0.95;
             break;
           }
         }
@@ -4542,7 +5520,7 @@
         if (m === 'home') {
           camPosTarget.set(0, 2.25, isPortrait ? 6.6 : 5.6);
           camLookTarget.set(0, 1.15, 0);
-        } else if (m === 'pass') {
+        } else if (m === 'pass' || m === 'throwin') {
           camPosTarget.set(0, isPortrait ? 5.4 : 4.6, isPortrait ? 10.3 : 8.8);
           camLookTarget.set(0, 0.95, -0.7);
         } else if (m === 'dribble') {
@@ -4554,6 +5532,10 @@
         } else if (m === 'lifting') {
           camPosTarget.set(0, 2.55, isPortrait ? 7.6 : 6.4);
           camLookTarget.set(0, 1.95, 0);
+        } else if (m === 'heading') {
+          // ゴール全体・飛んでくるボール・リング・キャラが重ならない見やすいやや俯瞰の斜め視点
+          camPosTarget.set(isPortrait ? -1.45 : -1.8, isPortrait ? 4.55 : 3.85, isPortrait ? 11.6 : 9.8);
+          camLookTarget.set(0.1, 2.0, -1.5);
         } else if (m === 'pk') {
           camPosTarget.set(0, isPortrait ? 3.0 : 2.6, isPortrait ? 9.3 : 8.0);
           camLookTarget.set(0, 1.55, -3.8);
@@ -4572,6 +5554,7 @@
         if (!ready) return;
         mode = newMode;
         camZoomTimer = 0;
+        specialAuraTimer = 0;
 
         // 全オブジェクトを一旦リセット
         goalGroup.visible = false;
@@ -4583,6 +5566,14 @@
         ball.group.visible = true;
         ball.shadow.visible = true;
         ball.perfectGlow.visible = false;
+        ball.perfectGlow.scale.setScalar(1);
+        ball.fireAura.visible = getEquippedBall().type === 'fire';
+        ball.fireAura.scale.setScalar(1);
+        ball.fireAura.material.opacity = 0.32;
+        ball.specialHalo.visible = false;
+        ball.specialRing1.visible = false;
+        ball.specialRing2.visible = false;
+        ball.mesh.scale.setScalar(1);
 
         heroAction = { type: 'idle', t: 0, dur: 0.6, startX: 0, startZ: 0, targetX: 0, targetZ: 0, jumpH: 0, dir: 1, faceYaw: 0 };
         keeperAction = { type: 'idle', t: 0, dur: 0.55, targetX: 0, targetY: 0, tiltZ: 0 };
@@ -4641,6 +5632,24 @@
           hero.root.rotation.y = 0.18;
           heroAction.faceYaw = 0.18;
           ball.group.position.set(0.32, 0.9, 0.85);
+        } else if (mode === 'heading') {
+          goalGroup.visible = true;
+          keeper.root.visible = false;
+          // 少し左下に立って右から来るクロスボールを待つ姿勢（ゴール＆リングと一切重ならない）
+          hero.root.position.set(-0.85, 0, 2.15);
+          hero.root.rotation.y = Math.PI - 0.55;
+          heroAction.faceYaw = Math.PI - 0.55;
+          ball.group.position.set(HEADING_HIT_WORLD.x + 5.2, 2.0, HEADING_HIT_WORLD.z);
+        } else if (mode === 'throwin') {
+          hero.root.position.set(0, 0, 3.4);
+          hero.root.rotation.y = Math.PI;
+          heroAction = { type: 'throwReady', t: 0, dur: 1.0, faceYaw: Math.PI };
+          ball.group.position.set(0, 2.48, 3.4);
+          teammates.forEach((m, i) => {
+            m.root.visible = true;
+            m.root.position.set(PASS_MATE_X[i], 0, -3.2);
+            m.root.rotation.y = 0;
+          });
         } else if (mode === 'pk') {
           goalGroup.visible = true;
           keeper.root.visible = true;
@@ -4692,6 +5701,13 @@
         camera.position.copy(camPosTarget);
         camera.lookAt(camLookTarget);
         return SHOOT_TARGET_WORLD.map(pt => projectWorldToElement(pt.x, pt.y, pt.z, stageEl));
+      }
+
+      function getHeadingTargetScreenPosition(areaEl) {
+        if (!ready) return null;
+        camera.position.copy(camPosTarget);
+        camera.lookAt(camLookTarget);
+        return projectWorldToElement(HEADING_HIT_WORLD.x, HEADING_HIT_WORLD.y, HEADING_HIT_WORLD.z, areaEl);
       }
 
       /* --- 各アクション演出 API --- */
@@ -4860,6 +5876,128 @@
         heroAction = { type: 'bump', t: 0, dur: 0.45, faceYaw: 0 };
       }
 
+      /* --- 新種目5：タイミング ヘディング用 3D演出 API --- */
+      function resetHeadingRound() {
+        if (!ready || mode !== 'heading') return;
+        ballAction.type = 'idle';
+        heroAction = { type: 'idle', t: 0, dur: 0.6, faceYaw: Math.PI - 0.55 };
+        hero.root.position.set(-0.85, 0, 2.15);
+        hero.root.rotation.y = Math.PI - 0.55;
+        resetCharacterPose(hero);
+        syncHeadingCross(0);
+      }
+
+      function syncHeadingCross(progress) {
+        if (!ready || mode !== 'heading') return;
+        if (ballAction.type === 'fly') return;
+        // 右端から放物線を描き、progress=1.0で HEADING_HIT_WORLD をぴったり通過
+        const bx = HEADING_HIT_WORLD.x + (1 - progress) * 5.2;
+        const by = 2.02 + Math.sin(Math.min(1, Math.max(0, progress) * 0.78) * Math.PI) * 1.35;
+        ball.group.position.set(bx, by, HEADING_HIT_WORLD.z);
+        ball.mesh.rotation.z += 0.16;
+        ball.mesh.rotation.x += 0.06;
+        if (specialAuraTimer <= 0) {
+          ball.perfectGlow.visible = Math.abs(progress - 1.0) <= 0.15;
+        }
+      }
+
+      function playHeadingHit(isSuper) {
+        if (!ready) return;
+        hero.root.rotation.y = Math.PI - 0.18;
+        heroAction = { type: 'headJump', t: 0, dur: 0.46, faceYaw: Math.PI - 0.18 };
+        const gx = (Math.random() - 0.5) * 2.8;
+        const gy = 1.45 + Math.random() * 0.85;
+        if (isSuper) {
+          specialAuraTimer = Math.max(specialAuraTimer, 1.15);
+          camZoomTimer = Math.max(camZoomTimer, 0.95);
+        }
+        spawnBurst(ball.group.position.x, ball.group.position.y, HEADING_HIT_WORLD.z, isSuper ? 26 : 14);
+        ballAction = {
+          type: 'fly', t: 0, dur: isSuper ? 0.38 : 0.46,
+          sx: ball.group.position.x, sy: ball.group.position.y, sz: HEADING_HIT_WORLD.z,
+          ex: gx, ey: gy, ez: -5.7,
+          arc: isSuper ? 0.35 : 0.65, spinSpeed: isSuper ? 26 : 18, trail: true,
+          onArrive: () => {
+            netShakeTimer = 0.68;
+            spawnBurst(gx, gy, -4.5, isSuper ? 30 : 20);
+          }
+        };
+      }
+
+      function playHeadingMiss() {
+        if (!ready) return;
+        heroAction = { type: 'bump', t: 0, dur: 0.42, faceYaw: Math.PI - 0.55 };
+      }
+
+      /* --- 新種目6：ねらえ！ スローイン用 3D演出 API --- */
+      function playThrowin(idx, isCorrect) {
+        if (!ready) return;
+        const tx = PASS_MATE_X[idx];
+        const yaw = Math.atan2(tx - hero.root.position.x, -3.2 - hero.root.position.z);
+        heroAction = { type: 'throwMotion', t: 0, dur: 0.46, faceYaw: yaw };
+
+        const destX = isCorrect ? tx : tx + (idx === 0 ? -1.15 : 1.15);
+        const destZ = isCorrect ? -2.55 : -2.2;
+        ballAction = {
+          type: 'fly', t: 0, dur: 0.54,
+          sx: 0, sy: 2.48, sz: 3.4,
+          ex: destX, ey: 0.36, ez: destZ,
+          arc: 1.95, spinSpeed: 12, trail: true,
+          onArrive: () => {
+            if (isCorrect) {
+              mateActions[idx] = { type: 'happy', t: 0, dur: 1.0 };
+              spawnBurst(tx, 1.4, -3.0, 26);
+              camZoomTimer = 0.9;
+            } else {
+              mateActions[idx] = { type: 'shake', t: 0, dur: 0.5 };
+              setTimeout(() => {
+                if (mode === 'throwin') {
+                  ballAction.type = 'idle';
+                  ball.group.position.set(0, 2.48, 3.4);
+                  hero.root.rotation.y = Math.PI;
+                  heroAction = { type: 'throwReady', t: 0, dur: 1.0, faceYaw: Math.PI };
+                }
+              }, 450);
+            }
+          }
+        };
+      }
+
+      /* --- 必殺技発動時の豪華3Dボールエフェクト（種目別カラー＋2重エネルギーリング＋炎ハロー） --- */
+      function triggerSpecialAura(kind = 'shoot') {
+        if (!ready) return;
+        specialAuraKind = kind || 'shoot';
+        specialAuraTimer = 1.65;
+        camZoomTimer = Math.max(camZoomTimer, 1.05);
+
+        if (ball) {
+          const palettes = {
+            pass:    { r1: '#38bdf8', r2: '#f472b6', halo: '#fde047' },
+            dribble: { r1: '#fde047', r2: '#22d3ee', halo: '#38bdf8' },
+            shoot:   { r1: '#fde047', r2: '#ef4444', halo: '#f97316' },
+            heading: { r1: '#fef08a', r2: '#f97316', halo: '#ef4444' },
+            throwin: { r1: '#34d399', r2: '#38bdf8', halo: '#fde047' }
+          };
+          const pal = palettes[specialAuraKind] || palettes.shoot;
+          ball.specialRing1.material.color.set(pal.r1);
+          ball.specialRing2.material.color.set(pal.r2);
+          ball.specialHalo.material.color.set(pal.halo);
+          ball.specialHalo.visible = true;
+          ball.specialRing1.visible = true;
+          ball.specialRing2.visible = true;
+          ball.fireAura.visible = true;
+          ball.fireAura.material.opacity = 0.56;
+          ball.perfectGlow.visible = true;
+          ball.mesh.scale.setScalar(1.16);
+        }
+
+        if (ball && ball.group.visible) {
+          spawnBurst(ball.group.position.x, Math.max(0.6, ball.group.position.y), ball.group.position.z, 26);
+        } else if (hero && hero.root.visible) {
+          spawnBurst(hero.root.position.x, 1.8, hero.root.position.z, 26);
+        }
+      }
+
       function playPK(dir, keeperDir, isGoal) {
         if (!ready) return;
         const targetX = dir === 0 ? -2.25 : dir === 2 ? 2.25 : 0;
@@ -4942,16 +6080,63 @@
           cloudsGroup.position.x = Math.sin(clockTime * 0.18) * 1.4;
         }
 
-        // レアボールのオーラ回転
+        // レアボール＆必殺技ボールエフェクト回転
         if (ball && ball.group.visible) {
           if (ball.galaxyRing.visible) ball.galaxyRing.rotation.z += dt * 1.8;
-          if (ball.fireAura.visible) {
-            const s = 1.0 + Math.sin(clockTime * 14) * 0.08;
-            ball.fireAura.scale.setScalar(s);
-          }
-          if (ball.perfectGlow.visible) {
-            const s = 1.05 + Math.sin(clockTime * 16) * 0.12;
-            ball.perfectGlow.scale.setScalar(s);
+          if (specialAuraTimer > 0) {
+            specialAuraTimer = Math.max(0, specialAuraTimer - dt);
+            ball.fireAura.visible = true;
+            ball.fireAura.material.opacity = 0.56;
+            ball.perfectGlow.visible = true;
+            ball.specialHalo.visible = true;
+            ball.specialRing1.visible = true;
+            ball.specialRing2.visible = true;
+            ball.mesh.scale.setScalar(1.16);
+
+            const sp = 1.24 + Math.sin(clockTime * 24) * 0.2;
+            ball.fireAura.scale.setScalar(sp);
+            ball.perfectGlow.scale.setScalar(sp * 1.12);
+            ball.specialHalo.scale.setScalar(1.1 + Math.cos(clockTime * 20) * 0.16);
+
+            // 2重エネルギーリングの高速ジャイロ回転
+            ball.specialRing1.rotation.x += dt * 11;
+            ball.specialRing1.rotation.y += dt * 7.5;
+            ball.specialRing1.scale.setScalar(1.0 + Math.sin(clockTime * 18) * 0.14);
+            ball.specialRing2.rotation.y -= dt * 12;
+            ball.specialRing2.rotation.z += dt * 8.5;
+            ball.specialRing2.scale.setScalar(1.0 + Math.cos(clockTime * 18) * 0.14);
+
+            // レインボーパス時はリングの色相が虹色にキラキラ変化！
+            if (specialAuraKind === 'pass') {
+              ball.specialRing1.material.color.setHSL((clockTime * 1.6) % 1, 0.95, 0.6);
+              ball.specialRing2.material.color.setHSL(((clockTime * 1.6) + 0.5) % 1, 0.95, 0.6);
+            }
+
+            // ボールの後ろに流星のような大粒キラキラ尾を連続噴射
+            spawnTrail(ball.group.position.x, ball.group.position.y, ball.group.position.z, 1.25);
+            spawnTrail(ball.group.position.x, ball.group.position.y, ball.group.position.z, 0.95);
+
+            if (specialAuraTimer <= 0) {
+              const eqBall = getEquippedBall();
+              ball.fireAura.visible = eqBall.type === 'fire';
+              ball.fireAura.scale.setScalar(1);
+              ball.fireAura.material.opacity = 0.32;
+              if (mode !== 'lifting') ball.perfectGlow.visible = false;
+              ball.perfectGlow.scale.setScalar(1);
+              ball.specialHalo.visible = false;
+              ball.specialRing1.visible = false;
+              ball.specialRing2.visible = false;
+              ball.mesh.scale.setScalar(1);
+            }
+          } else {
+            if (ball.fireAura.visible) {
+              const s = 1.0 + Math.sin(clockTime * 14) * 0.08;
+              ball.fireAura.scale.setScalar(s);
+            }
+            if (ball.perfectGlow.visible) {
+              const s = 1.05 + Math.sin(clockTime * 16) * 0.12;
+              ball.perfectGlow.scale.setScalar(s);
+            }
           }
           if (mode === 'home' && ballAction.type === 'idle') {
             ball.mesh.rotation.y += dt * 1.5;
@@ -4962,8 +6147,8 @@
         // 主人公アニメーション更新
         updateHero(dt);
 
-        // 味方3人アニメーション更新
-        if (mode === 'pass') {
+        // 味方3人アニメーション更新（パス＆スローイン共通）
+        if (mode === 'pass' || mode === 'throwin') {
           teammates.forEach((m, i) => {
             const act = mateActions[i];
             if (act.type === 'happy') {
@@ -5200,6 +6385,43 @@
           hero.leftArm.rotation.z = -0.85 * arc - 0.36;
           hero.rightArm.rotation.z = 0.85 * arc + 0.36;
           if (p >= 1) { a.type = 'idle'; resetCharacterPose(hero); }
+        } else if (a.type === 'headJump') {
+          a.t += dt;
+          const p = Math.min(1, a.t / a.dur);
+          const arc = Math.sin(p * Math.PI);
+          hero.root.rotation.y = a.faceYaw;
+          hero.bodyRoot.position.y = arc * 1.18;
+          hero.bodyRoot.position.x = arc * 0.35;
+          hero.bodyRoot.rotation.x = arc * 0.28;
+          hero.headGroup.rotation.x = arc * 0.55;
+          hero.leftArm.rotation.z = -1.35 * arc - 0.36;
+          hero.rightArm.rotation.z = 1.35 * arc + 0.36;
+          hero.leftLeg.pivot.rotation.x = 0.45 * arc;
+          hero.rightLeg.pivot.rotation.x = -0.35 * arc;
+          if (p >= 1) { a.type = 'idle'; resetCharacterPose(hero); }
+        } else if (a.type === 'throwReady') {
+          const breath = Math.sin(clockTime * 3.0);
+          hero.root.rotation.y = a.faceYaw;
+          hero.bodyRoot.position.y = Math.abs(breath) * 0.05;
+          hero.bodyRoot.rotation.set(-0.08, 0, 0);
+          hero.headGroup.rotation.set(0, 0, 0);
+          hero.leftArm.rotation.set(0, 0, -2.75);
+          hero.rightArm.rotation.set(0, 0, 2.75);
+          hero.leftLeg.pivot.rotation.x = -0.15;
+          hero.rightLeg.pivot.rotation.x = 0.15;
+          if (ball && ballAction.type === 'idle') {
+            ball.group.position.set(hero.root.position.x, 2.48 + hero.bodyRoot.position.y, hero.root.position.z);
+          }
+        } else if (a.type === 'throwMotion') {
+          a.t += dt;
+          const p = Math.min(1, a.t / a.dur);
+          hero.root.rotation.y = a.faceYaw;
+          const swing = Math.sin(Math.min(1, p * 1.35) * Math.PI * 0.5);
+          hero.bodyRoot.rotation.x = -0.18 + swing * 0.48;
+          hero.bodyRoot.position.y = Math.sin(p * Math.PI) * 0.14;
+          hero.leftArm.rotation.set(-swing * 1.45, 0, -2.75 + swing * 2.15);
+          hero.rightArm.rotation.set(-swing * 1.45, 0, 2.75 - swing * 2.15);
+          if (p >= 1) { a.type = 'idle'; resetCharacterPose(hero); }
         } else if (a.type === 'bump') {
           a.t += dt;
           const p = Math.min(1, a.t / a.dur);
@@ -5220,6 +6442,9 @@
         setCameraForMode(mode);
         if (mode === 'shoot' && typeof syncShootTargets3D === 'function') {
           syncShootTargets3D();
+        }
+        if (mode === 'heading' && typeof syncHeadingRing3D === 'function') {
+          syncHeadingRing3D();
         }
       }
 
@@ -5324,9 +6549,16 @@
         syncLiftingBall,
         triggerLiftingKick,
         triggerLiftingFail,
+        resetHeadingRound,
+        syncHeadingCross,
+        playHeadingHit,
+        playHeadingMiss,
+        playThrowin,
+        triggerSpecialAura,
         playPK,
         resetPK,
         getShootTargetScreenPositions,
+        getHeadingTargetScreenPosition,
         spawnBurst,
         /* 3D空間の味方キャラまたはコーンの直接タップ判定（レイキャスト） */
         pickChoice(clientX, clientY, targetMode) {
@@ -5337,7 +6569,7 @@
             -(clientY / window.innerHeight) * 2 + 1
           );
           raycaster.setFromCamera(ndc, camera);
-          const groupList = targetMode === 'pass' ? teammates.map(m => m.root) : targetMode === 'dribble' ? cones : [];
+          const groupList = (targetMode === 'pass' || targetMode === 'throwin') ? teammates.map(m => m.root) : targetMode === 'dribble' ? cones : [];
           for (let i = 0; i < groupList.length; i++) {
             const hits = raycaster.intersectObject(groupList[i], true);
             if (hits.length > 0) return i;
@@ -5354,6 +6586,7 @@
       if (idx >= 0) {
         if (fieldType === 'pass') onSelectPass(idx);
         else if (fieldType === 'dribble') onSelectDribble(idx);
+        else if (fieldType === 'throwin') onSelectThrowin(idx);
       }
     }
 
