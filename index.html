@@ -1702,34 +1702,170 @@
     }
 
     let speechTimer = null;
+    let activeUtterance = null;
+    let speechWaitCleanup = null;
+    let waitingCorrectTransition = false;
+
     function cancelSpeech() {
       if (speechTimer) {
         clearTimeout(speechTimer);
         speechTimer = null;
+      }
+      if (activeUtterance) {
+        activeUtterance.onstart = null;
+        activeUtterance.onend = null;
+        activeUtterance.onerror = null;
+        activeUtterance = null;
       }
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch (e) {}
       }
     }
 
-    function speak(text, rate = 0.95) {
-      if (!soundEnabled || !('speechSynthesis' in window)) return;
+    function speak(text, rate = 0.95, callbacks = null) {
+      if (!soundEnabled || !('speechSynthesis' in window)) {
+        if (callbacks && callbacks.onEnd) callbacks.onEnd();
+        return;
+      }
       try {
         cancelSpeech();
         const fixedText = normalizeSpeechText(text);
         // Fire HD 8 (Silk/Android) での cancel() 直後の発話スキップ防止のため極短遅延を挟む
         speechTimer = setTimeout(() => {
           speechTimer = null;
-          if (!soundEnabled) return;
+          if (!soundEnabled) {
+            if (callbacks && callbacks.onEnd) callbacks.onEnd();
+            return;
+          }
           try {
             const uttr = new SpeechSynthesisUtterance(fixedText);
             uttr.lang = 'ja-JP';
             uttr.rate = rate;
             uttr.pitch = 1.1;
+            // GC による onend 消失バグを防ぐためモジュール変数で強参照を保持する
+            activeUtterance = uttr;
+            uttr.onstart = () => {
+              if (callbacks && callbacks.onStart) callbacks.onStart();
+            };
+            uttr.onend = () => {
+              if (activeUtterance === uttr) activeUtterance = null;
+              if (callbacks && callbacks.onEnd) callbacks.onEnd();
+            };
+            uttr.onerror = () => {
+              if (activeUtterance === uttr) activeUtterance = null;
+              if (callbacks && callbacks.onError) callbacks.onError();
+            };
             window.speechSynthesis.speak(uttr);
-          } catch (e) { console.warn('Speech failed', e); }
+          } catch (e) {
+            console.warn('Speech failed', e);
+            if (callbacks && callbacks.onError) callbacks.onError();
+          }
         }, 45);
-      } catch (e) { console.warn('Speech failed', e); }
+      } catch (e) {
+        console.warn('Speech failed', e);
+        if (callbacks && callbacks.onError) callbacks.onError();
+      }
+    }
+
+    /* 音声読み上げが最後まで終わってから次画面へ切り替える（最小演出時間＋onend未発火対策の三重安全ガード付き） */
+    function speakAndThen(text, onDone, opts = {}) {
+      const minDelay = opts.minDelay !== undefined ? opts.minDelay : 1150;
+      const afterVoiceDelay = opts.afterVoiceDelay !== undefined ? opts.afterVoiceDelay : 350;
+      const rate = opts.rate !== undefined ? opts.rate : 0.95;
+      const token = sessionToken;
+
+      if (speechWaitCleanup) speechWaitCleanup();
+      waitingCorrectTransition = true;
+
+      let minPassed = false;
+      let speechDone = false;
+      let finished = false;
+      let pollId = null;
+      let maxTimerId = null;
+
+      function cleanup() {
+        if (pollId) { clearInterval(pollId); pollId = null; }
+        if (maxTimerId) { clearTimeout(maxTimerId); maxTimerId = null; }
+        if (speechWaitCleanup === cleanup) {
+          speechWaitCleanup = null;
+          waitingCorrectTransition = false;
+        }
+      }
+
+      function tryFinish() {
+        if (finished || token !== sessionToken) {
+          cleanup();
+          return;
+        }
+        if (minPassed && speechDone) {
+          finished = true;
+          cleanup();
+          hideFeedback();
+          onDone();
+        }
+      }
+
+      function markSpeechDone(withAfterDelay = true) {
+        if (speechDone || finished || token !== sessionToken) return;
+        if (pollId) { clearInterval(pollId); pollId = null; }
+        if (maxTimerId) { clearTimeout(maxTimerId); maxTimerId = null; }
+        if (withAfterDelay && afterVoiceDelay > 0) {
+          scheduleGameTimer(() => {
+            speechDone = true;
+            tryFinish();
+          }, afterVoiceDelay);
+        } else {
+          speechDone = true;
+          tryFinish();
+        }
+      }
+
+      speechWaitCleanup = cleanup;
+
+      // 短い音声でもエフェクトがしっかり見えるよう最小演出時間を確保
+      scheduleGameTimer(() => {
+        minPassed = true;
+        tryFinish();
+      }, minDelay);
+
+      // 音OFFまたは非対応環境では読み上げ待ちをせず最小演出時間だけで次へ進む
+      if (!soundEnabled || !('speechSynthesis' in window) || !text) {
+        markSpeechDone(false);
+        return;
+      }
+
+      const fixedText = normalizeSpeechText(text);
+      // 万一端末側で onend が一切発火しなくても画面が固まらない動的上限タイムアウト
+      const cleanLen = fixedText.replace(/[\s！!？?。、・…]/g, '').length;
+      const maxWaitMs = Math.min(12000, Math.max(3800, Math.round(cleanLen * 280 / Math.max(0.5, rate)) + 2200));
+      maxTimerId = scheduleGameTimer(() => {
+        markSpeechDone(false);
+      }, maxWaitMs);
+
+      let started = false;
+      const startWall = performance.now();
+
+      speak(fixedText, rate, {
+        onStart: () => { started = true; },
+        onEnd: () => { markSpeechDone(true); },
+        onError: () => { markSpeechDone(false); }
+      });
+
+      // 一部 Android / Fire HD 8 環境で onend を取りこぼした場合のフォールバック監視
+      pollId = setInterval(() => {
+        if (finished || token !== sessionToken) { cleanup(); return; }
+        if (!soundEnabled) { markSpeechDone(false); return; }
+        const elapsed = performance.now() - startWall;
+        if (started || elapsed >= 1300) {
+          try {
+            if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+              markSpeechDone(true);
+            }
+          } catch (e) {
+            markSpeechDone(false);
+          }
+        }
+      }, 180);
     }
 
     /* 効果音シンセ（Web Audio API・共通トーン＆和音ヘルパーで簡潔化） */
@@ -2581,6 +2717,7 @@
 
     function clearAllGameTimers() {
       sessionToken++;
+      if (speechWaitCleanup) speechWaitCleanup();
       activeGameTimers.forEach(id => clearTimeout(id));
       activeGameTimers.clear();
     }
@@ -3130,6 +3267,7 @@
     }
 
     function repeatCurrentPrompt() {
+      if (waitingCorrectTransition) return;
       if (!soundEnabled) {
         updateSoundOffBanner();
         showFeedback('🔇 おとを ON に してね！', false, 1300);
@@ -3156,6 +3294,14 @@
     }
 
     let feedbackTimer = null;
+    function hideFeedback() {
+      if (feedbackTimer) {
+        clearTimeout(feedbackTimer);
+        feedbackTimer = null;
+      }
+      const toast = document.getElementById('feedback-toast');
+      if (toast) toast.classList.add('hidden');
+    }
     function showFeedback(text, isGood, duration = 900) {
       const toast = document.getElementById('feedback-toast');
       const badge = document.getElementById('feedback-badge');
@@ -3276,7 +3422,7 @@
       document.getElementById('btn-hint').classList.toggle('hidden', !showHintBtn);
     }
 
-    /* クイズ4種目（パス・ドリブル・シュート・スローイン）の共通正解処理＆次問題遷移 */
+    /* クイズ4種目（パス・ドリブル・シュート・スローイン）の共通正解処理＆読み上げ完了後の次問題遷移 */
     function completeQuizQuestion({
       originEl,
       fireSpecial,
@@ -3297,16 +3443,17 @@
       if (!sp.fired) playSFX('correct');
       triggerSuccessEffect(originEl, sp.fired ? specialFxCount : fxCount);
 
+      let voiceText = normalVoice;
       if (sp.fired) {
-        showFeedback(specialFeedback, true, specialDur);
-        speak(specialVoice);
+        showFeedback(specialFeedback, true, 12000);
+        voiceText = specialVoice;
       } else {
         const fb = gotStar ? (sp.justMaxed ? `${normalFeedback} 🔥まんたん！` : `${normalFeedback} ★+1`) : normalFeedback;
-        showFeedback(fb, true, 1000);
-        speak(sp.justMaxed ? `${normalVoice} テンション まんたん！` : normalVoice);
+        showFeedback(fb, true, 12000);
+        voiceText = sp.justMaxed ? `${normalVoice} テンション まんたん！` : normalVoice;
       }
 
-      scheduleGameTimer(() => {
+      speakAndThen(voiceText, () => {
         if (beforeNext) beforeNext();
         currentPractice.qIndex++;
         if (currentPractice.qIndex < currentPractice.totalQ) {
@@ -3314,7 +3461,7 @@
         } else {
           nextPracticeStep();
         }
-      }, nextDelay);
+      }, { minDelay: Math.max(nextDelay, sp.fired ? specialDur : nextDelay) });
     }
 
     function awardStarIfFirstTry() {
@@ -4336,6 +4483,7 @@
         if (ballInner) ballInner.classList.add('ball-glow-perfect');
 
         const fireSpecial = courseState.specialCombo >= SPECIAL_COMBO_MAX;
+        let liftClearVoice = 'じゅっかい クリア！ ナイス インステップ！';
         if (fireSpecial) {
           courseState.specialCombo = 0;
           courseState.sessionStars += 3; // クリア★+2 ＋ 必殺ボーナス★+1
@@ -4347,8 +4495,8 @@
             Game3D.triggerSpecialAura('lifting');
           }
           triggerSuccessEffect(ballEl, 36);
-          showFeedback('🔥 スーパー リフティング！！ ★+3', true, 1300);
-          speak('スーパー リフティング！ じゅっかい クリア！');
+          showFeedback('🔥 スーパー リフティング！！ ★+3', true, 12000);
+          liftClearVoice = 'スーパー リフティング！ じゅっかい クリア！';
         } else {
           courseState.sessionStars += 2;
           if (courseState.specialCombo < SPECIAL_COMBO_MAX) {
@@ -4358,13 +4506,12 @@
           updateProgressHeader();
           playSFX('correct');
           triggerSuccessEffect(ballEl, 32);
-          showFeedback('10かい クリア！！ ★+2', true, 1200);
-          speak('じゅっかい クリア！ ナイス インステップ！');
+          showFeedback('10かい クリア！！ ★+2', true, 12000);
         }
-        scheduleGameTimer(() => {
+        speakAndThen(liftClearVoice, () => {
           stopLiftingLoop();
           nextPracticeStep();
-        }, 1350);
+        }, { minDelay: 1350 });
       }
     }
 
@@ -4589,12 +4736,14 @@
         if (isClearedNow) {
           courseState.sessionStars += 2;
           updateProgressHeader();
-          showFeedback(sp.fired ? '🔥 メテオ ヘディングで クリア！！ ★+3' : 'ヘディング 5ほん クリア！！ ★+2', true, 1200);
-          // 5本目クリア時は読み上げが上書きされないよう1文に統合
-          if (sp.fired) speak('メテオ ヘディング！ ごほん クリア！ すごい！');
-          else if (isPerfect) speak('スーパー ヘディング！ ごほん クリア！');
-          else speak('ごほん クリア！ ナイス ヘディング！');
-          headingState.nextTimer = scheduleGameTimer(() => nextPracticeStep(), 1350);
+          showFeedback(sp.fired ? '🔥 メテオ ヘディングで クリア！！ ★+3' : 'ヘディング 5ほん クリア！！ ★+2', true, 12000);
+          // 5本目クリア時は読み上げが上書きされないよう1文に統合し、読み終わり後に次へ遷移
+          const headClearVoice = sp.fired
+            ? 'メテオ ヘディング！ ごほん クリア！ すごい！'
+            : isPerfect
+              ? 'スーパー ヘディング！ ごほん クリア！'
+              : 'ごほん クリア！ ナイス ヘディング！';
+          speakAndThen(headClearVoice, () => nextPracticeStep(), { minDelay: 1350 });
         } else {
           headingState.nextTimer = scheduleGameTimer(() => launchNextHeadingBall(), 1100);
         }
@@ -4857,6 +5006,7 @@
           document.getElementById('pk-shots-left').textContent = `${courseState.pkShotsLeft} ほん`;
           document.getElementById('pk-goals-count').textContent = `${courseState.pkGoals} てん`;
 
+          let pkVoice = '';
           if (isGoal) {
             ball.classList.remove('ball-trail-active');
             goalFrame.classList.add('animate-net-shake');
@@ -4865,7 +5015,7 @@
             msgText.className = 'text-4xl sm:text-6xl font-black text-yellow-300 drop-shadow-[0_4px_0_rgba(0,0,0,0.8)] animate-pop';
             playSFX('correct');
             triggerSuccessEffect(goalFrame, 28);
-            speak('ゴーーール！ すごい！');
+            pkVoice = 'ゴーーール！ すごい！';
           } else {
             // セーブ時はボールをキーパーが外側へ勢いよく弾き飛ばす
             const deflectDir = dir === 0 ? -1 : dir === 2 ? 1 : (Math.random() < 0.5 ? -1 : 1);
@@ -4877,11 +5027,12 @@
             msgText.className = 'text-3xl sm:text-5xl font-black text-sky-300 drop-shadow-[0_4px_0_rgba(0,0,0,0.8)] animate-pop';
             playSFX('wrong');
             triggerWrongEffect(goalFrame, '🧤 はじかれた！');
-            speak('おしい！ キーパーに はじかれた！');
+            pkVoice = 'おしい！ キーパーに はじかれた！';
           }
           msgBox.classList.remove('hidden');
 
-          scheduleGameTimer(() => {
+          // 読み上げが最後まで終わってから次のキックまたはリザルト画面へ切り替える
+          speakAndThen(pkVoice, () => {
             ball.classList.remove('ball-trail-active');
             msgBox.classList.add('hidden');
             if (courseState.pkShotsLeft > 0) {
@@ -4900,7 +5051,7 @@
             } else {
               showResult();
             }
-          }, 1250);
+          }, { minDelay: 1250 });
         }, 480);
       }, 390);
     }
